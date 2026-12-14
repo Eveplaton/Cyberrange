@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { api } from './api'
 import { Me, useAuth } from './auth-context'
 
+const USERNAME_RE = /^[a-zA-Z0-9_-]{3,64}$/
+
 export default function Auth() {
   const { setMe } = useAuth()
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -12,8 +14,21 @@ export default function Auth() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
-    setBusy(true)
     setError('')
+    if (mode === 'register') {
+      if (!USERNAME_RE.test(username)) {
+        setError('账号需为 3–64 位，只能包含字母、数字、下划线 _ 或短横线 -')
+        return
+      }
+      if (password.length < 8) {
+        setError('密码至少 8 位')
+        return
+      }
+    } else if (!username || !password) {
+      setError('请输入账号和密码')
+      return
+    }
+    setBusy(true)
     try {
       await api(`/auth/${mode}`, 'POST', { username, password })
       const me = await api<Me>('/auth/me')
@@ -23,6 +38,11 @@ export default function Auth() {
     } finally {
       setBusy(false)
     }
+  }
+
+  function toggle() {
+    setMode(mode === 'login' ? 'register' : 'login')
+    setError('')
   }
 
   return (
@@ -39,10 +59,15 @@ export default function Auth() {
           <input value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" />
           <label>密码</label>
           <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" />
+          {mode === 'register' && (
+            <p className="muted" style={{ fontSize: 12, margin: '8px 0 0' }}>
+              账号：3–64 位字母、数字、_ 或 -；密码：至少 8 位
+            </p>
+          )}
           {error && <p className="error">{error}</p>}
           <div style={{ marginTop: 16, display: 'flex', gap: 10 }}>
             <button type="submit" disabled={busy}>{mode === 'login' ? '登录' : '注册'}</button>
-            <button type="button" className="ghost" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
+            <button type="button" className="ghost" onClick={toggle}>
               {mode === 'login' ? '创建账号' : '返回登录'}
             </button>
           </div>
