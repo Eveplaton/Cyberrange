@@ -10,9 +10,8 @@ backend/cyber.db
 backend/cyber.db-*
 backend/uploads/
 
-# Node / 前端构建产物
+# Node
 frontend/node_modules/
-frontend/dist/
 
 # 环境与本地配置
 .env
