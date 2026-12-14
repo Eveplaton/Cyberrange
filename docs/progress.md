@@ -111,3 +111,6 @@
 - 测试：新增 `test_admin_delete_contest`、`test_admin_delete_challenge`；后端全量 32 passed。
 - 浏览器验证：删除 `probe contest` 后列表只剩 3 场；删除「签到题」后题目列表为空。
 - 注意：删除为物理级联删除，不可恢复（比赛会连带删除报名、题目、提交、成绩、附件等）。
+
+## v2
+- 2026-12-14 更新
