@@ -17,6 +17,11 @@ export default function Auth() {
     setBusy(true)
     try {
       await api(`/auth/${mode}`, 'POST', values)
+      if (mode === 'register') {
+        message.success('注册成功，请登录')
+        toggle('login')
+        return
+      }
       const me = await api<Me>('/auth/me')
       setMe(me)
     } catch (err) {

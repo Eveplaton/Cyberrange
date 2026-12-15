@@ -8,6 +8,10 @@ def _register(client, username, password='password123'):
 def test_register_and_me(client):
     r = _register(client, 'alice')
     assert r.status_code == 201
+    # 注册不再自动登录：未登录访问 /me 应 401
+    assert client.get('/api/auth/me').status_code == 401
+    login = client.post('/api/auth/login', json={'username': 'alice', 'password': 'password123'})
+    assert login.status_code == 200
     me = client.get('/api/auth/me')
     assert me.status_code == 200
     body = me.json()
@@ -66,6 +70,7 @@ def test_unknown_user_login_401(app):
 
 def test_error_response_has_business_code(client):
     _register(client, 'player2')
+    client.post('/api/auth/login', json={'username': 'player2', 'password': 'password123'})
     r = client.get('/api/contests/99999')
     assert r.status_code == 404
     body = r.json()

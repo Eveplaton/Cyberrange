@@ -23,7 +23,7 @@ def role_of(db, user_id: int) -> str:
 
 def install(app, sessions, current_user):
     @app.post('/api/auth/register', status_code=201)
-    def register(data: Credentials, response: Response):
+    def register(data: Credentials):
         with sessions() as db:
             if db.scalar(select(User).where(User.username == data.username)):
                 raise HTTPException(409, '账号已存在')
@@ -34,9 +34,7 @@ def install(app, sessions, current_user):
             if role:
                 db.add(UserRole(user_id=user.id, role_id=role.id, competition_id=0))
             db.commit()
-            token = create_token(user.id, app.state.session_key)
-            response.set_cookie('cyber_token', token, httponly=True, samesite='lax', max_age=28800)
-            return {'id': user.id, 'username': user.username, 'role': 'player'}
+            return {'id': user.id, 'username': user.username, 'role': 'player', 'message': '注册成功，请登录'}
 
     @app.post('/api/auth/login')
     @app.post('/api/login')

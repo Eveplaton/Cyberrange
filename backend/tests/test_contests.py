@@ -3,7 +3,10 @@ from fastapi.testclient import TestClient
 
 
 def _register(client, username, password='password123'):
-    return client.post('/api/auth/register', json={'username': username, 'password': password})
+    r = client.post('/api/auth/register', json={'username': username, 'password': password})
+    if r.status_code == 201:
+        client.post('/api/auth/login', json={'username': username, 'password': password})
+    return r
 
 
 def test_create_and_list_contests(admin_client, client, make_contest):

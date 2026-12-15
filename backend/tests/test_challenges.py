@@ -3,7 +3,10 @@ import time
 
 
 def _register(client, username, password='password123'):
-    return client.post('/api/auth/register', json={'username': username, 'password': password})
+    r = client.post('/api/auth/register', json={'username': username, 'password': password})
+    if r.status_code == 201:
+        client.post('/api/auth/login', json={'username': username, 'password': password})
+    return r
 
 
 def _challenge(admin_client, cid, **kw):
