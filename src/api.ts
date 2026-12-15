@@ -1,3 +1,9 @@
+function errorMessage(data: any, fallback: string): string {
+  if (data && typeof data.message === 'string' && data.message) return data.message
+  if (data && typeof data.detail === 'string' && data.detail) return data.detail
+  return fallback
+}
+
 export async function api<T = any>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const response = await fetch('/api' + path, {
     method,
@@ -14,9 +20,9 @@ export async function api<T = any>(path: string, method = 'GET', body?: unknown)
     /* 空响应体 */
   }
   if (!response.ok) {
-    const detail = data && typeof data.detail === 'string' ? data.detail : '请求失败，请检查输入'
-    const error = new Error(detail) as Error & { status?: number }
+    const error = new Error(errorMessage(data, '请求失败，请检查输入')) as Error & { status?: number; code?: number }
     error.status = response.status
+    error.code = data && typeof data.code === 'number' ? data.code : response.status
     throw error
   }
   return data as T
@@ -37,9 +43,9 @@ export async function uploadFile<T = any>(path: string, file: File): Promise<T> 
     /* 空响应体 */
   }
   if (!response.ok) {
-    const detail = data && typeof data.detail === 'string' ? data.detail : '上传失败'
-    const error = new Error(detail) as Error & { status?: number }
+    const error = new Error(errorMessage(data, '上传失败')) as Error & { status?: number; code?: number }
     error.status = response.status
+    error.code = data && typeof data.code === 'number' ? data.code : response.status
     throw error
   }
   return data as T

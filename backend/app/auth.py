@@ -50,9 +50,10 @@ def install(app, sessions, current_user):
     def login(data: Credentials, response: Response):
         with sessions() as db:
             user = db.scalar(select(User).where(User.username == data.username))
-            if not user or not verify_password(data.password, user.password_hash):
+            if not user:
+                hash_password(data.password)  # 查不到账号也补做一次哈希，拉平耗时（防时序）
                 raise HTTPException(401, _LOGIN_ERROR)
-            if user.status != 'active':
+            if not verify_password(data.password, user.password_hash) or user.status != 'active':
                 raise HTTPException(401, _LOGIN_ERROR)
             token = create_token(user.id, app.state.session_key)
             response.set_cookie('cyber_token', token, httponly=True, samesite='lax', max_age=28800)

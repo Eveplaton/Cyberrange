@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { api } from './api'
 import { AuthContext, Me, useAuth } from './auth-context'
@@ -14,6 +14,17 @@ const navStyle = {
 
 function Header() {
   const { me, logout } = useAuth()
+  const [open, setOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function onDoc(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [])
+
   if (!me) return null
   const perms = me.permissions || []
   const showAdmin = me.role === 'admin' || perms.includes('user:manage') || perms.includes('role:manage') || perms.includes('contest:manage')
@@ -23,10 +34,19 @@ function Header() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <Link to="/" style={navStyle}>赛事</Link>
         {showAdmin && <Link to="/admin" style={navStyle}>后台</Link>}
-        <span className="muted">
-          {me.username} · {me.role}
-          <button className="link" onClick={() => logout()}>退出</button>
-        </span>
+        <div ref={menuRef} style={{ position: 'relative' }}>
+          <button className="link" onClick={() => setOpen(!open)}>
+            {me.username} · {me.role} ▾
+          </button>
+          {open && (
+            <div className="account-menu">
+              <div className="muted" style={{ padding: '4px 10px', fontSize: 12 }}>
+                {me.username}（{me.role === 'admin' ? '管理员' : me.role === 'operator' ? '运维' : '选手'}）
+              </div>
+              <button className="link" onClick={() => { setOpen(false); logout() }}>退出登录</button>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   )

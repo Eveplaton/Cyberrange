@@ -50,7 +50,28 @@ def test_login_banned_user_message(admin_client, app):
     c = TestClient(app)
     r = c.post('/api/auth/login', json={'username': 'lin', 'password': 'password123'})
     assert r.status_code == 401
-    assert r.json()['detail'] == '账号或密码有误，或账号已停用'
+    assert r.json()['message'] == '账号或密码有误，或账号已停用'
+
+
+def test_unknown_user_login_401(app):
+    from fastapi.testclient import TestClient
+    c = TestClient(app)
+    r = c.post('/api/auth/login', json={'username': 'nobody', 'password': 'password123'})
+    assert r.status_code == 401
+    body = r.json()
+    assert body['code'] == 401
+    assert body['message'] == '账号或密码有误，或账号已停用'
+    assert body['data'] is None
+
+
+def test_error_response_has_business_code(client):
+    _register(client, 'player2')
+    r = client.get('/api/contests/99999')
+    assert r.status_code == 404
+    body = r.json()
+    assert body['code'] == 404
+    assert body['message'] == '比赛不存在'
+    assert body['data'] is None
 
 
 def test_forgot_password_self_reset(app):
