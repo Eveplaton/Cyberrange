@@ -39,6 +39,8 @@ class Permission(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(64), unique=True)
     name: Mapped[str] = mapped_column(String(64))
+    # 赛事级权限：NULL = 全平台权限；非空 = 该场比赛的管理权限
+    competition_id: Mapped[int | None] = mapped_column(ForeignKey('competitions.id'), nullable=True)
 
 
 class UserRole(Base):

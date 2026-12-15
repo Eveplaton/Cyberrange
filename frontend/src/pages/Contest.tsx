@@ -13,6 +13,7 @@ interface ContestInfo {
   end_at: number | null
   status: string
   team_size: number
+  can_manage?: boolean
 }
 
 interface Challenge {
@@ -29,6 +30,7 @@ interface Challenge {
 
 interface Participation { team: { id: number; name: string; invite_code: string | null } | null }
 interface BoardRow { rank: number; team_id: number; name: string; score: number; last_score_at: number }
+interface Participant { id: number; username: string }
 
 const CATEGORIES = ['Web', 'Pwn', 'Crypto', 'Misc', 'Reverse']
 const DIFFICULTIES = ['easy', 'medium', 'hard', 'insane']
@@ -48,7 +50,8 @@ export default function Contest() {
   const [challenges, setChallenges] = useState<Challenge[]>([])
   const [participation, setParticipation] = useState<Participation>({ team: null })
   const [board, setBoard] = useState<BoardRow[]>([])
-  const [tab, setTab] = useState<'challenges' | 'team' | 'board'>('challenges')
+  const [participants, setParticipants] = useState<Participant[]>([])
+  const [tab, setTab] = useState<'challenges' | 'team' | 'board' | 'participants'>('challenges')
   const [category, setCategory] = useState('')
   const [difficulty, setDifficulty] = useState('')
   const [current, setCurrent] = useState<Challenge | null>(null)
@@ -59,7 +62,16 @@ export default function Contest() {
   const [msg, setMsg] = useState('')
 
   const load = useCallback(async () => {
-    try { setContest(await api<ContestInfo>(`/contests/${cid}`)) } catch { /* ignore */ }
+    try {
+      const info = await api<ContestInfo>(`/contests/${cid}`)
+      setContest(info)
+      if (info.can_manage) {
+        try {
+          const r = await api<{ data: Participant[] }>(`/contests/${cid}/participants`)
+          setParticipants(r.data || [])
+        } catch { setParticipants([]) }
+      }
+    } catch { /* ignore */ }
     try { setChallenges(await api<Challenge[]>(`/contests/${cid}/challenges`)) } catch { setChallenges([]) }
     try { setParticipation(await api<Participation>(`/contests/${cid}/participation`)) } catch { /* ignore */ }
     try { setBoard(await api<BoardRow[]>(`/contests/${cid}/scoreboard`)) } catch { /* ignore */ }
@@ -80,6 +92,13 @@ export default function Contest() {
   }
   async function joinTeam() {
     await run(async () => { await api(`/contests/${cid}/teams/join`, 'POST', { code: inviteCode }); setInviteCode(''); await load() })
+  }
+  async function enterPlay() {
+    await run(async () => {
+      await api(`/contests/${cid}/play`)
+      setTab('challenges')
+      await load()
+    })
   }
 
   async function publishContest() {
@@ -122,6 +141,7 @@ export default function Contest() {
           <h1>{contest.title}</h1>
           <p className="muted">
             {formatTime(contest.start_at)} — {formatTime(contest.end_at)} · {contestStatusLabel(contest.status)}
+            {contest.can_manage && <span className="tag" style={{ marginLeft: 10 }}>本场管理员</span>}
           </p>
           {isAdmin && contest.status === 'draft' && (
             <button onClick={publishContest}>开赛</button>
@@ -134,6 +154,10 @@ export default function Contest() {
         <button className={tab === 'challenges' ? 'active' : ''} onClick={() => setTab('challenges')}>题目</button>
         <button className={tab === 'team' ? 'active' : ''} onClick={() => { setTab('team'); setCurrent(null) }}>报名与队伍</button>
         <button className={tab === 'board' ? 'active' : ''} onClick={() => { setTab('board'); setCurrent(null) }}>排行榜</button>
+        {contest?.can_manage && (
+          <button className={tab === 'participants' ? 'active' : ''}
+                  onClick={() => { setTab('participants'); setCurrent(null) }}>本场名单</button>
+        )}
       </div>
 
       {tab === 'challenges' && (
@@ -249,6 +273,11 @@ export default function Contest() {
               </div>
             </div>
           )}
+          {participation.team && (
+            <div style={{ marginTop: 16 }}>
+              <button onClick={enterPlay}>进入参赛区</button>
+            </div>
+          )}
         </div>
       )}
 
@@ -263,6 +292,23 @@ export default function Contest() {
             ))}
           </tbody>
         </table>
+      )}
+
+      {tab === 'participants' && (
+        <div>
+          {participants.length === 0 ? (
+            <p className="muted">暂无报名选手</p>
+          ) : (
+            <table>
+              <thead><tr><th>编号</th><th>用户名</th></tr></thead>
+              <tbody>
+                {participants.map(p => (
+                  <tr key={p.id}><td>{p.id}</td><td>{p.username}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       )}
     </div>
   )

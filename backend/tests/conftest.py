@@ -45,7 +45,8 @@ def client(app):
 def admin_client(app):
     from fastapi.testclient import TestClient
     from sqlalchemy import select
-    from app.models import Role, User, UserRole
+    from app.models import Role, RolePermission, User, UserRole
+    from app.rbac import CONTEST_MANAGE, ROLE_MANAGE, USER_MANAGE, ensure_global_permissions
     from app.security import hash_password
     with app.state.sessions() as db:
         user = User(username='admin', password_hash=hash_password('password123'))
@@ -57,6 +58,10 @@ def admin_client(app):
             db.add(role)
             db.flush()
         db.add(UserRole(user_id=user.id, role_id=role.id, competition_id=0))
+        perms = ensure_global_permissions(db)
+        for code in (USER_MANAGE, ROLE_MANAGE, CONTEST_MANAGE):
+            if not db.get(RolePermission, (role.id, perms[code].id)):
+                db.add(RolePermission(role_id=role.id, permission_id=perms[code].id))
         db.commit()
     admin = TestClient(app)
     r = admin.post('/api/auth/login', json={'username': 'admin', 'password': 'password123'})

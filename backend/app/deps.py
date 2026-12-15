@@ -7,6 +7,10 @@ from app.security import decode_token
 
 def current_user(request: Request) -> User:
     token = request.cookies.get('cyber_token', '')
+    if not token:
+        auth_header = request.headers.get('Authorization', '')
+        if auth_header.lower().startswith('bearer '):
+            token = auth_header[7:].strip()
     user_id = decode_token(token, request.app.state.session_key)
     if user_id is None:
         raise HTTPException(401, '登录已失效')

@@ -8,8 +8,8 @@ from sqlalchemy import delete, select
 from app.models import (
     Announcement, BloodRule, Challenge, ChallengeAttachment, ChallengeImage,
     ChallengeImagePort, CheatLog, Competition, ContainerPortMapping, Instance,
-    InstanceContainer, ScoreLedger, Submission, Team, TeamInvite, TeamMember,
-    Writeup,
+    InstanceContainer, Permission, RolePermission, ScoreLedger, Submission, Team,
+    TeamInvite, TeamMember, Writeup,
 )
 
 
@@ -67,6 +67,11 @@ def delete_contest_data(db, contest_id: int) -> None:
 
     _delete_instances(db, list(db.scalars(select(Instance.id).where(
         Instance.competition_id == contest_id))))
+
+    perm_ids = list(db.scalars(select(Permission.id).where(Permission.competition_id == contest_id)))
+    if perm_ids:
+        db.execute(delete(RolePermission).where(RolePermission.permission_id.in_(perm_ids)))
+        db.execute(delete(Permission).where(Permission.id.in_(perm_ids)))
 
     contest = db.get(Competition, contest_id)
     if contest is not None:

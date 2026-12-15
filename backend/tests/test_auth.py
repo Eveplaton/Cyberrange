@@ -40,3 +40,31 @@ def test_logout_clears_session(client):
     r = client.post('/api/auth/logout')
     assert r.status_code == 204
     assert client.get('/api/auth/me').status_code == 401
+
+
+def test_login_banned_user_message(admin_client, app):
+    from fastapi.testclient import TestClient
+    admin_client.post('/api/users', json={'username': 'lin', 'password': 'password123'})
+    uid = next(u['id'] for u in admin_client.get('/api/users').json()['data'] if u['username'] == 'lin')
+    admin_client.patch(f'/api/users/{uid}/status', json={'status': 'ban'})
+    c = TestClient(app)
+    r = c.post('/api/auth/login', json={'username': 'lin', 'password': 'password123'})
+    assert r.status_code == 401
+    assert r.json()['detail'] == '账号或密码有误，或账号已停用'
+
+
+def test_forgot_password_self_reset(app):
+    from fastapi.testclient import TestClient
+    c = TestClient(app)
+    c.post('/api/auth/register', json={'username': 'lin2', 'password': 'oldpass123'})
+    r = c.post('/api/auth/forgot-password', json={'username': 'lin2', 'new_password': 'newpass123'})
+    assert r.status_code == 200 and r.json()['code'] == 0
+    c2 = TestClient(app)
+    assert c2.post('/api/auth/login', json={'username': 'lin2', 'password': 'oldpass123'}).status_code == 401
+    assert c2.post('/api/auth/login', json={'username': 'lin2', 'password': 'newpass123'}).status_code == 200
+
+
+def test_me_includes_permissions(admin_client):
+    me = admin_client.get('/api/auth/me').json()
+    assert 'user:manage' in me['permissions']
+    assert 'role:manage' in me['permissions']

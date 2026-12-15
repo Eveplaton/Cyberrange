@@ -1,7 +1,8 @@
 """seed 脚本幂等性回归测试。"""
 from sqlalchemy import select
 
-from app.models import Challenge, Competition, User
+from app.models import Challenge, Competition, Permission, Role, RolePermission, User
+from app.rbac import CONTEST_MANAGE, ROLE_MANAGE, USER_MANAGE
 
 
 def test_seed_is_idempotent(app):
@@ -11,5 +12,17 @@ def test_seed_is_idempotent(app):
 
     with app.state.sessions() as db:
         assert len(list(db.scalars(select(User).where(User.username == 'admin')))) == 1
-        assert len(list(db.scalars(select(Competition)))) == 1
+        # 示例赛 + 新生赛 + 校赛
+        assert len(list(db.scalars(select(Competition)))) == 3
         assert len(list(db.scalars(select(Challenge)))) == 3
+        titles = {c.title for c in db.scalars(select(Competition))}
+        assert {'新生赛', '校赛'} <= titles
+
+        # 全平台权限齐全并绑定给 admin 角色
+        admin_role = db.scalar(select(Role).where(Role.code == 'admin'))
+        codes = set(db.scalars(
+            select(Permission.code)
+            .join(RolePermission, RolePermission.permission_id == Permission.id)
+            .where(RolePermission.role_id == admin_role.id)
+        ))
+        assert {USER_MANAGE, ROLE_MANAGE, CONTEST_MANAGE} <= codes

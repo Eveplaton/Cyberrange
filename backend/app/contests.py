@@ -9,7 +9,12 @@ from sqlalchemy import select
 
 from app.deps import require_role
 from app.deletion import delete_contest_data
-from app.models import Competition, Team, TeamInvite, TeamMember
+from app.models import Competition, Team, TeamInvite, TeamMember, User
+from app.rbac import (
+    ensure_competition_permission,
+    has_competition_permission,
+    require_competition_permission,
+)
 
 
 class ContestInput(BaseModel):
@@ -57,6 +62,7 @@ def install(app, sessions, current_user):
             return [{
                 'id': c.id, 'title': c.title, 'mode': c.mode, 'start_at': c.start_at,
                 'end_at': c.end_at, 'status': c.status, 'team_size': c.team_size,
+                'can_manage': has_competition_permission(db, c.id, user.id),
             } for c in rows]
 
     @app.post('/api/contests', status_code=201)
@@ -64,6 +70,8 @@ def install(app, sessions, current_user):
         with sessions() as db:
             row = Competition(**data.model_dump())
             db.add(row)
+            db.flush()
+            ensure_competition_permission(db, row)
             db.commit()
             return {'id': row.id, **data.model_dump()}
 
@@ -99,6 +107,7 @@ def install(app, sessions, current_user):
             return {
                 'id': c.id, 'title': c.title, 'mode': c.mode, 'start_at': c.start_at,
                 'end_at': c.end_at, 'status': c.status, 'team_size': c.team_size,
+                'can_manage': has_competition_permission(db, c.id, user.id),
             }
 
     @app.post('/api/contests/{contest_id}/register', status_code=201)
@@ -108,6 +117,8 @@ def install(app, sessions, current_user):
             if not contest:
                 raise HTTPException(404, '比赛不存在')
             _open_for_registration(contest)
+            if has_competition_permission(db, contest_id, user.id):
+                raise HTTPException(409, '本场赛事的管理人员不能报名参赛')
             if contest.mode != 'individual':
                 raise HTTPException(409, '团队赛请创建或加入队伍')
             if team_for(db, contest_id, user.id):
@@ -128,6 +139,8 @@ def install(app, sessions, current_user):
             if contest.mode != 'team':
                 raise HTTPException(409, '个人赛无需创建队伍')
             _open_for_registration(contest)
+            if has_competition_permission(db, contest_id, user.id):
+                raise HTTPException(409, '本场赛事的管理人员不能报名参赛')
             if team_for(db, contest_id, user.id):
                 raise HTTPException(409, '已加入队伍')
             team = Team(competition_id=contest_id, name=data.name)
@@ -146,6 +159,8 @@ def install(app, sessions, current_user):
             if not contest:
                 raise HTTPException(404, '比赛不存在')
             _open_for_registration(contest)
+            if has_competition_permission(db, contest_id, user.id):
+                raise HTTPException(409, '本场赛事的管理人员不能报名参赛')
             invite = db.scalar(select(TeamInvite).where(TeamInvite.code == data.code))
             if not invite:
                 raise HTTPException(404, '邀请码无效')
@@ -173,3 +188,32 @@ def install(app, sessions, current_user):
                 invite = db.scalar(select(TeamInvite).where(TeamInvite.team_id == team.id))
                 invite_code = invite.code if invite else None
             return {'team': {'id': team.id, 'name': team.name, 'invite_code': invite_code}}
+
+    @app.get('/api/contests/{contest_id}/participants')
+    def list_participants(contest_id: int, user=Depends(current_user)):
+        with sessions() as db:
+            require_competition_permission(db, contest_id, user.id)
+            rows = db.execute(
+                select(User.id, User.username)
+                .join(TeamMember, TeamMember.user_id == User.id)
+                .join(Team, Team.id == TeamMember.team_id)
+                .where(Team.competition_id == contest_id)
+                .order_by(User.id)
+            ).all()
+            seen: set[int] = set()
+            data = []
+            for uid, username in rows:
+                if uid in seen:
+                    continue
+                seen.add(uid)
+                data.append({'id': uid, 'username': username})
+            return {'code': 0, 'message': '获取成功', 'data': data}
+
+    @app.get('/api/contests/{contest_id}/play')
+    def enter_play(contest_id: int, user=Depends(current_user)):
+        with sessions() as db:
+            if not db.get(Competition, contest_id):
+                raise HTTPException(404, '比赛不存在')
+            if not team_for(db, contest_id, user.id):
+                raise HTTPException(403, '只有已报名的本场选手可以进入参赛区')
+            return {'code': 0, 'message': '可以进入参赛区', 'data': {'contest_id': contest_id}}

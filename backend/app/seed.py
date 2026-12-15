@@ -1,4 +1,4 @@
-"""Initialize the database with roles, admin and a demo contest. Idempotent."""
+"""Initialize the database with roles, permissions, admin, demo users and demo contests. Idempotent."""
 import os
 import time
 
@@ -7,11 +7,33 @@ from sqlalchemy import select
 from app.challenges import flag_digest
 from app.config import settings
 from app.db import SessionLocal, init_db
-from app.models import Challenge, Competition, Permission, Role, Team, TeamMember, User, UserRole
+from app.models import (
+    Challenge, Competition, Role, RolePermission, Team, TeamMember, User, UserRole,
+)
+from app.rbac import (
+    CONTEST_MANAGE,
+    ROLE_MANAGE,
+    USER_MANAGE,
+    ensure_competition_permissions,
+    ensure_global_permissions,
+)
 from app.security import hash_password
 
 _ROLES = [('admin', '管理员'), ('operator', '运维'), ('player', '选手')]
-_PERMISSIONS = [('challenge:manage', '题目管理'), ('contest:manage', '赛事管理')]
+
+
+def _ensure_contest(db, title: str, start_offset: int, end_offset: int, mode: str = 'individual') -> Competition:
+    contest = db.scalar(select(Competition).where(Competition.title == title))
+    if contest:
+        return contest
+    now = int(time.time())
+    contest = Competition(
+        title=title, mode=mode, status='draft',
+        start_at=now + start_offset, end_at=now + end_offset,
+    )
+    db.add(contest)
+    db.flush()
+    return contest
 
 
 def seed(session_key: str, sessions=None) -> None:
@@ -26,9 +48,11 @@ def seed(session_key: str, sessions=None) -> None:
                 db.flush()
             roles[code] = role
 
-        for code, name in _PERMISSIONS:
-            if not db.scalar(select(Permission).where(Permission.code == code)):
-                db.add(Permission(code=code, name=name))
+        # 全平台权限（user:manage / role:manage / contest:manage），并绑定给管理员角色
+        perms = ensure_global_permissions(db)
+        for code in (USER_MANAGE, ROLE_MANAGE, CONTEST_MANAGE):
+            if not db.get(RolePermission, (roles['admin'].id, perms[code].id)):
+                db.add(RolePermission(role_id=roles['admin'].id, permission_id=perms[code].id))
 
         admin_user = os.environ.get('SEED_ADMIN_USER', 'admin')
         admin_pass = os.environ.get('SEED_ADMIN_PASS', 'admin12345')
@@ -59,6 +83,10 @@ def seed(session_key: str, sessions=None) -> None:
                     initial_score=100, is_published=1,
                 ))
 
+        # 课件演示用赛事：新生赛（裁判管理本场名单）与校赛（选手报名进入参赛区）
+        _ensure_contest(db, '新生赛', 24 * 3600, 3 * 24 * 3600)
+        _ensure_contest(db, '校赛', 24 * 3600, 3 * 24 * 3600)
+
         # 演示选手：已报名第一个比赛，可直接体验看题/提交/排行榜
         contest = db.scalar(select(Competition).order_by(Competition.id))
         if contest and not db.scalar(select(User).where(User.username == 'demo')):
@@ -70,6 +98,9 @@ def seed(session_key: str, sessions=None) -> None:
             db.add(team)
             db.flush()
             db.add(TeamMember(team_id=team.id, user_id=demo.id, member_role='captain', joined_at=int(time.time())))
+
+        # 为每场比赛生成赛事级权限行（competition:manage:<id>）
+        ensure_competition_permissions(db)
         db.commit()
 
 

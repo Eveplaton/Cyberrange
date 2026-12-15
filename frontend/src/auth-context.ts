@@ -4,6 +4,7 @@ export interface Me {
   id: number
   username: string
   role: string
+  permissions: string[]
 }
 
 export interface AuthCtx {
@@ -17,4 +18,8 @@ export const AuthContext = createContext<AuthCtx>(null as unknown as AuthCtx)
 
 export function useAuth() {
   return useContext(AuthContext)
+}
+
+export function can(me: Me | null, code: string): boolean {
+  return !!me && Array.isArray(me.permissions) && me.permissions.includes(code)
 }

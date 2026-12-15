@@ -11,6 +11,7 @@ interface Contest {
   start_at: number | null
   end_at: number | null
   status: string
+  can_manage?: boolean
 }
 
 function toLocalInput(seconds: number) {
@@ -123,6 +124,7 @@ export default function ContestList() {
           <div key={c.id} className="card">
             <Link to={`/contest/${c.id}`} style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}>
               <span className="tag">{c.mode === 'team' ? '团队赛' : '个人赛'}</span>
+              {c.can_manage && <span className="tag" style={{ marginLeft: 6 }}>本场管理员</span>}
               <h2>{c.title}</h2>
               <p className="muted">开始 {formatTime(c.start_at)}</p>
               <p className="muted">结束 {formatTime(c.end_at)}</p>
