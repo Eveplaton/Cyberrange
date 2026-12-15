@@ -31,16 +31,15 @@ Cyberrange/
 │  ├─ tests/            # pytest
 │  ├─ requirements.txt
 │  └─ pytest.ini
-├─ frontend/
-│  ├─ src/
-│  │  ├─ App.tsx        # 路由 + 顶部导航（赛事 / 后台）
-│  │  ├─ auth.tsx       # 登录 / 注册 / 忘记密码
-│  │  ├─ pages/Admin.tsx     # 后台：用户管理 + 角色管理
-│  │  ├─ pages/Contest.tsx   # 赛事页：题目 / 报名与队伍 / 排行榜 / 本场名单
-│  │  ├─ pages/ContestList.tsx
-│  │  └─ pages/ChallengeDetail.tsx
-│  ├─ dist/             # 前端构建产物（已随仓库提交）
-│  └─ package.json
+├─ src/                 # 前端源码（React + TS，位于仓库根目录）
+│  ├─ App.tsx        # 路由 + 顶部导航（赛事 / 后台）
+│  ├─ auth.tsx       # 登录 / 注册 / 忘记密码
+│  ├─ pages/Admin.tsx     # 后台：用户管理 + 角色管理
+│  ├─ pages/Contest.tsx   # 赛事页：题目 / 报名与队伍 / 排行榜 / 本场名单
+│  ├─ pages/ContestList.tsx
+│  └─ pages/ChallengeDetail.tsx
+├─ dist/                # 前端构建产物（已随仓库提交）
+├─ index.html  vite.config.ts  tsconfig.json  package.json
 ├─ docs/                # 设计/计划/进度/架构说明 PDF
 └─ deploy/              # systemd unit 与启动脚本
 ```
@@ -61,10 +60,9 @@ python -m app.seed
 python -m uvicorn app.server:factory --factory --host 127.0.0.1 --port 8000
 ```
 
-### 2. 启动前端
+### 2. 启动前端（在仓库根目录执行）
 
 ```bash
-cd frontend
 npm install
 npm run dev                        # 打开 http://127.0.0.1:5173
 ```
@@ -141,14 +139,14 @@ FastAPI 自动接口文档：本地 `http://127.0.0.1:8000/docs`。
 # 后端
 python -m pytest backend/tests -q          # 47 passed
 
-# 前端
-npm test --prefix frontend                 # 4 passed
-npm run build --prefix frontend            # tsc --noEmit + vite build
+# 前端（仓库根目录）
+npm test                           # 4 passed
+npm run build                      # tsc --noEmit + vite build
 ```
 
 ## 部署（nginx 要点）
 
-- 前端构建产物在 `frontend/dist`，nginx `root` 指向它；`location /` 使用 `try_files $uri $uri/ /index.html;`。
+- 前端构建产物在 `dist/`（仓库根目录），nginx `root` 指向它；`location /` 使用 `try_files $uri $uri/ /index.html;`。
 - `location /api/ { proxy_pass http://127.0.0.1:8000; }`；`client_max_body_size 10m;`。
 - 如需展示 FastAPI 文档，再加：
   ```nginx
