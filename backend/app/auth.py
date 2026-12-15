@@ -1,8 +1,6 @@
 from fastapi import Depends, HTTPException, Response
-from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from app.config import settings
 from app.models import Role, User, UserRole
 from app.rbac import user_permission_codes
 from app.schemas import Credentials
@@ -21,11 +19,6 @@ def role_of(db, user_id: int) -> str:
     if not codes:
         return 'player'
     return min(codes, key=lambda c: _ROLE_ORDER.get(c, 99))
-
-
-class ForgotPasswordInput(BaseModel):
-    username: str = Field(min_length=3, max_length=64)
-    new_password: str = Field(min_length=8, max_length=128)
 
 
 def install(app, sessions, current_user):
@@ -73,15 +66,3 @@ def install(app, sessions, current_user):
     @app.post('/api/logout', status_code=204)
     def logout(response: Response):
         response.delete_cookie('cyber_token')
-
-    @app.post('/api/auth/forgot-password')
-    def forgot_password(data: ForgotPasswordInput):
-        if not settings.allow_self_reset:
-            raise HTTPException(403, '未开启自助重置，请联系管理员')
-        with sessions() as db:
-            user = db.scalar(select(User).where(User.username == data.username))
-            if not user:
-                return {'code': 1002, 'message': '用户不存在', 'data': None}
-            user.password_hash = hash_password(data.new_password)
-            db.commit()
-            return {'code': 0, 'message': '密码已重置，请用新密码登录', 'data': None}

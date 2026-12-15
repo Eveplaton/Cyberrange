@@ -74,15 +74,9 @@ def test_error_response_has_business_code(client):
     assert body['data'] is None
 
 
-def test_forgot_password_self_reset(app):
-    from fastapi.testclient import TestClient
-    c = TestClient(app)
-    c.post('/api/auth/register', json={'username': 'lin2', 'password': 'oldpass123'})
-    r = c.post('/api/auth/forgot-password', json={'username': 'lin2', 'new_password': 'newpass123'})
-    assert r.status_code == 200 and r.json()['code'] == 0
-    c2 = TestClient(app)
-    assert c2.post('/api/auth/login', json={'username': 'lin2', 'password': 'oldpass123'}).status_code == 401
-    assert c2.post('/api/auth/login', json={'username': 'lin2', 'password': 'newpass123'}).status_code == 200
+def test_self_service_password_reset_removed(client):
+    r = client.post('/api/auth/forgot-password', json={'username': 'admin', 'new_password': 'hacked12345'})
+    assert r.status_code == 404
 
 
 def test_me_includes_permissions(admin_client):

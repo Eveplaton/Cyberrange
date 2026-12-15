@@ -74,3 +74,9 @@ def test_user_manage_requires_permission(admin_client, client):
     _register(client, 'player1')
     assert client.get('/api/users').status_code == 403
     assert client.post('/api/users', json={'username': 'newplayer', 'password': 'password123'}).status_code == 403
+
+
+def test_normal_user_cannot_reset_others_password(admin_client, client):
+    _register(client, 'player3')
+    r = client.post('/api/users/1/reset-password', json={'password': 'newpass123'})
+    assert r.status_code == 403

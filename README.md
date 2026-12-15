@@ -89,7 +89,7 @@ npm run dev                        # 打开 http://127.0.0.1:5173
 8. `lin` 进入「校赛」→ 报名与队伍 → 报名 → 出现「进入参赛区」→ 点击进入参赛区。
 9. 退出 → `admin` 登录 → 后台 → 用户管理 → 停用 `lin` → 退出 → 用 `lin` 原密码登录 → 提示「账号或密码有误，或账号已停用」。
 10. `admin` 登录 → 后台 → 启用 `lin` → 重置密码（如 `newpass123`）→ 退出 → 用 `lin / newpass123` 登录成功。
-11. 登录页「忘记密码？」→ 输入账号与新密码也可自助重置（演示用；生产建议设 `ALLOW_SELF_RESET=false` 关闭）。
+11. 忘记密码：由管理员在后台「用户管理」里点「重置密码」处理；登录页只提示联系管理员，不提供自助重置。
 
 > 课件里的「小A」演示账号即 `lin`，普通用户即 `office-demo`。
 
@@ -118,7 +118,6 @@ npm run dev                        # 打开 http://127.0.0.1:5173
 | `POST /api/auth/register`、`POST /api/auth/login`（别名 `POST /api/login`，返回 token） | 注册 / 登录 |
 | `GET /api/auth/me` | 当前用户（含 `permissions` 列表） |
 | `POST /api/auth/logout` | 退出 |
-| `POST /api/auth/forgot-password` | 忘记密码自助重置 |
 | `GET /api/users?q=` | 用户列表/搜索（`user:manage`） |
 | `POST /api/users` | 创建用户（`user:manage`；重名 HTTP 200 + `code: 1001`） |
 | `PATCH /api/users/{id}/status` | 停用/启用（`user:manage`） |
@@ -163,6 +162,6 @@ npm run build                      # tsc --noEmit + vite build
 
 ## 已知限制
 
-- 忘记密码自助重置仅用于课堂演示，公网部署请设 `ALLOW_SELF_RESET=false`（改用管理员后台重置）。
+- 忘记密码需由管理员在后台「用户管理」中重置（不提供自助重置，避免任意用户重置他人密码）。
 - Cookie 未设置 `Secure`，HTTPS 部署时请注意。
 - Docker 动态题只建表未实现接口；本期以静态题为主。
