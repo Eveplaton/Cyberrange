@@ -96,9 +96,18 @@ export default function Admin() {
     })
   }
 
-  function openAssign(u: UserItem) {
+  async function openAssign(u: UserItem) {
     setAssignUser(u)
     setAssignIds(u.role_ids || [])
+  }
+
+  async function removeUser(u: UserItem) {
+    if (!window.confirm(`确定删除用户「${u.username}」？其角色、报名与提交记录会一并清除，且不可恢复。`)) return
+    await run(async () => {
+      const r = await api(`/users/${u.id}`, 'DELETE')
+      setNotice(r.message || '用户已删除')
+      await loadUsers()
+    })
   }
 
   async function saveAssign() {
@@ -180,6 +189,10 @@ export default function Admin() {
                           {canRoleManage && (
                             <button className="ghost" style={{ padding: '2px 8px', fontSize: 12 }}
                                     onClick={() => openAssign(u)}>分配角色</button>
+                          )}
+                          {me?.id !== u.id && u.username !== 'admin' && (
+                            <button className="danger" style={{ padding: '2px 8px', fontSize: 12 }}
+                                    onClick={() => removeUser(u)}>删除</button>
                           )}
                         </div>
                       </td>

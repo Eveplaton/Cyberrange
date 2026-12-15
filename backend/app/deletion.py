@@ -3,13 +3,13 @@
 SQLite 默认不强制外键，且模型未配置 relationship，故按依赖顺序手动删除，
 避免留下孤儿行。
 """
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from app.models import (
-    Announcement, BloodRule, Challenge, ChallengeAttachment, ChallengeImage,
+    Announcement, AuditLog, BloodRule, Challenge, ChallengeAttachment, ChallengeImage,
     ChallengeImagePort, CheatLog, Competition, ContainerPortMapping, Instance,
     InstanceContainer, Permission, RolePermission, ScoreLedger, Submission, Team,
-    TeamInvite, TeamMember, Writeup,
+    TeamInvite, TeamMember, User, UserRole, Writeup,
 )
 
 
@@ -76,3 +76,34 @@ def delete_contest_data(db, contest_id: int) -> None:
     contest = db.get(Competition, contest_id)
     if contest is not None:
         db.delete(contest)
+
+
+def delete_user_data(db, user_id: int) -> bool:
+    """删除用户及其关联记录（避免留下孤儿行）。返回是否找到了该用户。"""
+    user = db.get(User, user_id)
+    if user is None:
+        return False
+
+    # 先在它所在的队伍里删掉成员行；若队伍因此空了，把该队整体清掉（邀请/成绩/提交）
+    team_ids = list(db.scalars(select(TeamMember.team_id).where(TeamMember.user_id == user_id)))
+    db.execute(delete(TeamMember).where(TeamMember.user_id == user_id))
+    for team_id in team_ids:
+        remaining = db.scalar(select(TeamMember.user_id).where(TeamMember.team_id == team_id).limit(1))
+        if remaining is None:
+            db.execute(delete(TeamInvite).where(TeamInvite.team_id == team_id))
+            db.execute(delete(ScoreLedger).where(ScoreLedger.team_id == team_id))
+            db.execute(delete(Submission).where(Submission.team_id == team_id))
+            db.execute(update(Writeup).where(Writeup.team_id == team_id).values(team_id=None))
+            db.execute(delete(Team).where(Team.id == team_id))
+
+    # 其余引用：能置空的置空，不能置空的删掉
+    db.execute(delete(UserRole).where(UserRole.user_id == user_id))
+    db.execute(update(UserRole).where(UserRole.granted_by == user_id).values(granted_by=None))
+    db.execute(delete(Submission).where(Submission.user_id == user_id))
+    db.execute(update(TeamInvite).where(TeamInvite.used_by == user_id).values(used_by=None))
+    db.execute(update(Writeup).where(Writeup.user_id == user_id).values(user_id=None))
+    db.execute(update(Instance).where(Instance.started_by == user_id).values(started_by=None))
+    db.execute(delete(AuditLog).where(AuditLog.actor_id == user_id))
+
+    db.delete(user)
+    return True

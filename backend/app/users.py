@@ -9,6 +9,7 @@ from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 
+from app.deletion import delete_user_data
 from app.models import Competition, Permission, Role, RolePermission, Team, TeamMember, User, UserRole
 from app.rbac import COMPETITION_PREFIX, ROLE_MANAGE, USER_MANAGE, require_permission
 from app.security import hash_password
@@ -109,6 +110,21 @@ def install(app, sessions, current_user):
             target.password_hash = hash_password(body.password)
             db.commit()
             return {'code': 0, 'message': '密码已重置', 'data': None}
+
+    @app.delete('/api/users/{user_id}')
+    def delete_user(user_id: int, user=Depends(current_user)):
+        with sessions() as db:
+            require_permission(db, user.id, USER_MANAGE)
+            target = db.get(User, user_id)
+            if not target:
+                raise HTTPException(404, '用户不存在')
+            if target.id == user.id:
+                raise HTTPException(409, '不能删除当前登录账号')
+            if target.username == 'admin':
+                raise HTTPException(409, '不能删除内置 admin 账号')
+            delete_user_data(db, target.id)
+            db.commit()
+            return {'code': 0, 'message': '用户已删除', 'data': None}
 
     @app.put('/api/users/{user_id}/roles')
     def save_user_roles(user_id: int, body: RolesInput, user=Depends(current_user)):
