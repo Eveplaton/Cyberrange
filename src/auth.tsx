@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { App as AntdApp, Button, Card, Form, Input, Space, Typography } from 'antd'
 import { api } from './api'
 import { Me, useAuth } from './auth-context'
 
@@ -7,36 +8,19 @@ type Mode = 'login' | 'register'
 
 export default function Auth() {
   const { setMe } = useAuth()
+  const { message } = AntdApp.useApp()
   const [mode, setMode] = useState<Mode>('login')
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [hint, setHint] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [hint, setHint] = useState(false)
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setError('')
-    if (mode === 'register') {
-      if (!USERNAME_RE.test(username)) {
-        setError('账号需为 3–64 位，只能包含字母、数字、下划线 _ 或短横线 -')
-        return
-      }
-      if (password.length < 8) {
-        setError('密码至少 8 位')
-        return
-      }
-    } else if (!username || !password) {
-      setError('请输入账号和密码')
-      return
-    }
+  async function onFinish(values: { username: string; password: string }) {
     setBusy(true)
     try {
-      await api(`/auth/${mode}`, 'POST', { username, password })
+      await api(`/auth/${mode}`, 'POST', values)
       const me = await api<Me>('/auth/me')
       setMe(me)
     } catch (err) {
-      setError((err as Error).message)
+      message.error((err as Error).message)
     } finally {
       setBusy(false)
     }
@@ -44,45 +28,64 @@ export default function Auth() {
 
   function toggle(next: Mode) {
     setMode(next)
-    setError('')
     setHint(false)
   }
 
   return (
-    <div style={{
-      minHeight: '70vh', display: 'flex', flexDirection: 'column',
-      justifyContent: 'center', alignItems: 'center', textAlign: 'center',
-    }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', paddingTop: 40 }}>
       <div style={{ width: '100%', maxWidth: 420 }}>
-        <p className="eyebrow">CAPTURE THE FLAG</p>
-        <h1>探索 · 解题 · 突破</h1>
-        <p className="muted">进入比赛，开始你的挑战。</p>
-        <form className="card" onSubmit={submit} style={{ textAlign: 'left', marginTop: 16 }}>
-          <label>账号</label>
-          <input value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" />
-          <label>密码</label>
-          <input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" />
-          {mode === 'register' && (
-            <p className="muted" style={{ fontSize: 12, margin: '8px 0 0' }}>
-              账号：3–64 位字母、数字、_ 或 -；密码：至少 8 位
-            </p>
-          )}
-          {error && <p className="error">{error}</p>}
-          <div style={{ marginTop: 16, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-            <button type="submit" disabled={busy}>{mode === 'login' ? '登录' : '注册'}</button>
-            <button type="button" className="ghost" onClick={() => toggle(mode === 'login' ? 'register' : 'login')}>
-              {mode === 'login' ? '创建账号' : '返回登录'}
-            </button>
-            {mode === 'login' && (
-              <button type="button" className="link" onClick={() => setHint(!hint)}>忘记密码？</button>
+        <Typography.Text style={{ letterSpacing: 3, fontSize: 12, fontWeight: 700, color: 'var(--green-dim)' }}>
+          CAPTURE THE FLAG
+        </Typography.Text>
+        <Typography.Title level={2} style={{ margin: '10px 0 4px' }}>探索 · 解题 · 突破</Typography.Title>
+        <Typography.Text type="secondary">进入比赛，开始你的挑战。</Typography.Text>
+        <Card style={{ textAlign: 'left', marginTop: 20 }}>
+          <Form key={mode} layout="vertical" onFinish={onFinish} requiredMark={false}>
+            <Form.Item
+              name="username"
+              label="账号"
+              rules={[
+                { required: true, message: '请输入账号' },
+                ...(mode === 'register'
+                  ? [{ pattern: USERNAME_RE, message: '账号需为 3–64 位，只能包含字母、数字、下划线 _ 或短横线 -' }]
+                  : []),
+              ]}
+            >
+              <Input autoComplete="username" />
+            </Form.Item>
+            <Form.Item
+              name="password"
+              label="密码"
+              rules={[
+                { required: true, message: '请输入密码' },
+                ...(mode === 'register' ? [{ min: 8, message: '密码至少 8 位' }] : []),
+              ]}
+            >
+              <Input.Password autoComplete="current-password" />
+            </Form.Item>
+            {mode === 'register' && (
+              <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: -8 }}>
+                账号：3–64 位字母、数字、_ 或 -；密码：至少 8 位
+              </Typography.Paragraph>
             )}
-          </div>
+            <Button type="primary" htmlType="submit" block loading={busy}>
+              {mode === 'login' ? '登录' : '注册'}
+            </Button>
+          </Form>
+          <Space style={{ marginTop: 8 }}>
+            <Button type="link" style={{ paddingLeft: 0 }} onClick={() => toggle(mode === 'login' ? 'register' : 'login')}>
+              {mode === 'login' ? '创建账号' : '返回登录'}
+            </Button>
+            {mode === 'login' && (
+              <Button type="link" onClick={() => setHint(!hint)}>忘记密码？</Button>
+            )}
+          </Space>
           {mode === 'login' && hint && (
-            <p className="muted" style={{ fontSize: 12, margin: '8px 0 0' }}>
+            <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 0 }}>
               忘记密码请联系管理员，由管理员在后台「用户管理」中重置密码。
-            </p>
+            </Typography.Paragraph>
           )}
-        </form>
+        </Card>
       </div>
     </div>
   )

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Alert, App as AntdApp, Button, Card, List, Typography, Upload } from 'antd'
+import { UploadOutlined } from '@ant-design/icons'
 import { api, uploadFile } from '../api'
 import { useAuth } from '../auth-context'
 import { submissionLabel } from '../format'
@@ -19,14 +21,15 @@ interface Props { contestId: number; challenge: Challenge; onClose: () => void }
 
 export default function ChallengeDetail({ contestId, challenge, onClose }: Props) {
   const { me } = useAuth()
+  const { message } = AntdApp.useApp()
   const isAdmin = me?.role === 'admin'
   const base = `/contests/${contestId}/challenges/${challenge.id}/attachments`
 
   const [attachments, setAttachments] = useState<Attachment[]>([])
   const [flag, setFlag] = useState('')
-  const [result, setResult] = useState('')
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
-  const [uploadMsg, setUploadMsg] = useState('')
+  const [uploading, setUploading] = useState(false)
 
   async function loadAttachments() {
     try { setAttachments(await api<Attachment[]>(base)) } catch { setAttachments([]) }
@@ -34,73 +37,88 @@ export default function ChallengeDetail({ contestId, challenge, onClose }: Props
 
   useEffect(() => { loadAttachments() }, [contestId, challenge.id])
 
-  async function upload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setUploadMsg('')
+  async function doUpload(file: File) {
+    setUploading(true)
     try {
       await uploadFile(base, file)
       await loadAttachments()
-      setUploadMsg('附件已上传')
-    } catch (err) {
-      setUploadMsg((err as Error).message)
+      message.success('附件已上传')
+    } catch (e) {
+      message.error((e as Error).message)
     } finally {
-      e.target.value = ''
+      setUploading(false)
     }
   }
 
   async function submit() {
+    if (!flag.trim()) { message.warning('请输入 Flag'); return }
     setBusy(true)
-    setResult('')
+    setResult(null)
     try {
       const r = await api<{ status: string; points: number }>(
         `/contests/${contestId}/challenges/${challenge.id}/submit`, 'POST', { flag })
-      setResult(submissionLabel(r.status))
+      setResult({ ok: r.status === 'correct' || r.status === 'already_solved', text: submissionLabel(r.status) })
     } catch (e) {
-      setResult((e as Error).message)
+      setResult({ ok: false, text: (e as Error).message })
     } finally {
       setBusy(false)
     }
   }
 
-  const isGood = result.includes('正确') || result.includes('已解出')
-
   return (
-    <div className="card" style={{ marginTop: 24 }}>
-      <h2>{challenge.title}</h2>
-      <p className="muted">{challenge.points} 分 · {challenge.category} · {challenge.difficulty}</p>
-      <p style={{ whiteSpace: 'pre-wrap' }}>{challenge.description}</p>
+    <Card style={{ marginTop: 24 }}>
+      <Typography.Title level={3} style={{ marginTop: 0 }}>{challenge.title}</Typography.Title>
+      <Typography.Text type="secondary">
+        {challenge.points} 分 · {challenge.category} · {challenge.difficulty}
+      </Typography.Text>
+      <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', marginTop: 12 }}>
+        {challenge.description}
+      </Typography.Paragraph>
 
-      <div>
-        <p className="muted">附件</p>
-        {attachments.length > 0 ? (
-          <ul>
-            {attachments.map(a => (
-              <li key={a.id}>
-                <a href={`/api${base}/${a.id}`}>{a.file_name}</a>
-                <span className="muted">（{a.file_size} bytes）</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted">暂无附件</p>
-        )}
-        {isAdmin && (
-          <div style={{ marginTop: 8 }}>
-            <label>上传附件（≤ 10 MiB）</label>
-            <input type="file" onChange={upload} />
-            {uploadMsg && <p className={uploadMsg === '附件已上传' ? 'success' : 'error'}>{uploadMsg}</p>}
-          </div>
+      <Typography.Text type="secondary">附件</Typography.Text>
+      {attachments.length > 0 ? (
+        <List
+          size="small"
+          dataSource={attachments}
+          renderItem={a => (
+            <List.Item>
+              <a href={`/api${base}/${a.id}`}>{a.file_name}</a>
+              <Typography.Text type="secondary">（{a.file_size} bytes）</Typography.Text>
+            </List.Item>
+          )}
+        />
+      ) : (
+        <Typography.Paragraph type="secondary" style={{ marginTop: 4 }}>暂无附件</Typography.Paragraph>
+      )}
+
+      {isAdmin && (
+        <div style={{ marginTop: 8 }}>
+          <Upload showUploadList={false} beforeUpload={file => { doUpload(file as File); return false }}>
+            <Button icon={<UploadOutlined />} loading={uploading}>上传附件（≤ 10 MiB）</Button>
+          </Upload>
+        </div>
+      )}
+
+      <div style={{ marginTop: 16 }}>
+        <Typography.Text>Flag</Typography.Text>
+        <div style={{ display: 'flex', gap: 8, marginTop: 6, maxWidth: 520 }}>
+          <input
+            className="ant-input mono"
+            value={flag}
+            onChange={e => setFlag(e.target.value)}
+            placeholder="flag{...}"
+            onKeyDown={e => { if (e.key === 'Enter') submit() }}
+          />
+          <Button type="primary" onClick={submit} loading={busy}>提交</Button>
+        </div>
+        {result && (
+          <Alert style={{ marginTop: 12 }} type={result.ok ? 'success' : 'error'} title={result.text} showIcon />
         )}
       </div>
 
-      <label>Flag</label>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <input value={flag} onChange={e => setFlag(e.target.value)} placeholder="flag{...}" className="mono" />
-        <button onClick={submit} disabled={busy}>提交</button>
+      <div style={{ marginTop: 16 }}>
+        <Button onClick={onClose}>关闭</Button>
       </div>
-      {result && <p className={isGood ? 'success' : 'error'}>{result}</p>}
-      <button className="ghost" onClick={onClose} style={{ marginTop: 12 }}>关闭</button>
-    </div>
+    </Card>
   )
 }
