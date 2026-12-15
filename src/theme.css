@@ -5,10 +5,28 @@
   --border: #123b2a;
   --green: #00e88f;
   --green-dim: #16a34a;
+  --on-green: #03231a;
   --danger: #f43f5e;
   --text: #d1f7e5;
   --muted: #5c7a68;
+  --input-bg: #081109;
+  --shadow: rgba(0, 0, 0, 0.65);
   --mono: 'Consolas', 'JetBrains Mono', 'Courier New', monospace;
+}
+
+:root[data-theme="light"] {
+  --bg: #f3f7f4;
+  --bg-soft: #e9f1ec;
+  --card: #ffffff;
+  --border: #c2d5c9;
+  --green: #0b7a4b;
+  --green-dim: #157347;
+  --on-green: #ffffff;
+  --danger: #d92d3f;
+  --text: #14261c;
+  --muted: #5f7268;
+  --input-bg: #ffffff;
+  --shadow: rgba(0, 0, 0, 0.15);
 }
 
 * { box-sizing: border-box; }
@@ -31,8 +49,27 @@ header {
   border-bottom: 1px solid var(--border);
 }
 
-header a { color: var(--green); text-decoration: none; font-size: 22px; font-weight: 800; font-family: var(--mono); letter-spacing: 1px; }
+header > a { color: var(--green); text-decoration: none; font-size: 22px; font-weight: 800; font-family: var(--mono); letter-spacing: 1px; }
 header .muted { font-size: 13px; }
+
+.nav-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  letter-spacing: 0;
+  text-decoration: none;
+}
+.nav-btn:hover { border-color: var(--green); color: var(--green); }
+.nav-btn.active { background: var(--green); border-color: var(--green); color: var(--on-green); }
+
+.theme-btn { padding: 8px 14px; font-weight: 600; }
 
 main { min-height: 70vh; padding: 32px 0; }
 
@@ -55,7 +92,7 @@ p { line-height: 1.8; }
 
 button {
   background: var(--green);
-  color: #03231a;
+  color: var(--on-green);
   border: none;
   border-radius: 6px;
   padding: 10px 16px;
@@ -82,12 +119,12 @@ button.link { background: transparent; color: var(--green); padding: 4px 8px; }
   display: flex;
   flex-direction: column;
   gap: 2px;
-  box-shadow: 0 8px 24px #000a;
+  box-shadow: 0 8px 24px var(--shadow);
 }
 
 input, textarea, select {
   width: 100%;
-  background: #081109;
+  background: var(--input-bg);
   border: 1px solid var(--border);
   border-radius: 6px;
   color: var(--text);

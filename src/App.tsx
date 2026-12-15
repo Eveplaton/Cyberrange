@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, NavLink, Route, Routes } from 'react-router-dom'
 import { api } from './api'
 import { AuthContext, Me, useAuth } from './auth-context'
 import Auth from './auth'
@@ -7,12 +7,9 @@ import Admin from './pages/Admin'
 import ContestList from './pages/ContestList'
 import Contest from './pages/Contest'
 
-const navStyle = {
-  color: 'var(--text)', fontSize: 15, fontWeight: 600,
-  fontFamily: 'inherit', textDecoration: 'none',
-}
+type Theme = 'dark' | 'light'
 
-function Header() {
+function Header({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void }) {
   const { me, logout } = useAuth()
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -25,28 +22,37 @@ function Header() {
     return () => document.removeEventListener('mousedown', onDoc)
   }, [])
 
-  if (!me) return null
-  const perms = me.permissions || []
-  const showAdmin = me.role === 'admin' || perms.includes('user:manage') || perms.includes('role:manage') || perms.includes('contest:manage')
+  const perms = me?.permissions || []
+  const showAdmin = !!me && (me.role === 'admin' || perms.includes('user:manage') || perms.includes('role:manage') || perms.includes('contest:manage'))
+
   return (
     <header>
       <Link to="/">CYBER<span>RANGE</span></Link>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        <Link to="/" style={navStyle}>赛事</Link>
-        {showAdmin && <Link to="/admin" style={navStyle}>后台</Link>}
-        <div ref={menuRef} style={{ position: 'relative' }}>
-          <button className="link" onClick={() => setOpen(!open)}>
-            {me.username} · {me.role} ▾
-          </button>
-          {open && (
-            <div className="account-menu">
-              <div className="muted" style={{ padding: '4px 10px', fontSize: 12 }}>
-                {me.username}（{me.role === 'admin' ? '管理员' : me.role === 'operator' ? '运维' : '选手'}）
-              </div>
-              <button className="link" onClick={() => { setOpen(false); logout() }}>退出登录</button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        {me && (
+          <>
+            <NavLink to="/" end className={({ isActive }) => `nav-btn${isActive ? ' active' : ''}`}>赛事</NavLink>
+            {showAdmin && (
+              <NavLink to="/admin" className={({ isActive }) => `nav-btn${isActive ? ' active' : ''}`}>后台</NavLink>
+            )}
+            <div ref={menuRef} style={{ position: 'relative' }}>
+              <button className="link" onClick={() => setOpen(!open)}>
+                {me.username} · {me.role} ▾
+              </button>
+              {open && (
+                <div className="account-menu">
+                  <div className="muted" style={{ padding: '4px 10px', fontSize: 12 }}>
+                    {me.username}（{me.role === 'admin' ? '管理员' : me.role === 'operator' ? '运维' : '选手'}）
+                  </div>
+                  <button className="link" onClick={() => { setOpen(false); logout() }}>退出登录</button>
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </>
+        )}
+        <button className="ghost theme-btn" onClick={onToggleTheme} title="切换白天/夜间主题">
+          {theme === 'light' ? '🌙 夜间' : '☀ 白天'}
+        </button>
       </div>
     </header>
   )
@@ -55,6 +61,22 @@ function Header() {
 export default function App() {
   const [me, setMe] = useState<Me | null>(null)
   const [loading, setLoading] = useState(true)
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      return localStorage.getItem('cyber_theme') === 'light' ? 'light' : 'dark'
+    } catch {
+      return 'dark'
+    }
+  })
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    try {
+      localStorage.setItem('cyber_theme', theme)
+    } catch {
+      /* ignore */
+    }
+  }, [theme])
 
   async function refresh() {
     try {
@@ -80,7 +102,7 @@ export default function App() {
     <AuthContext.Provider value={{ me, loading, setMe, logout }}>
       <BrowserRouter>
         <div className="shell">
-          <Header />
+          <Header theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
           <main>
             <Routes>
               <Route path="/" element={me ? <ContestList /> : <Auth />} />
