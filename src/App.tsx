@@ -50,8 +50,8 @@ function Header({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => v
             </div>
           </>
         )}
-        <button className="ghost theme-btn" onClick={onToggleTheme} title="切换白天/夜间主题">
-          {theme === 'light' ? '🌙 夜间' : '☀ 白天'}
+        <button className="ghost theme-btn" onClick={onToggleTheme} title="切换主题" aria-label="切换主题">
+          {theme === 'light' ? '☀' : '🌙'}
         </button>
       </div>
     </header>
