@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Cyber Range 项目答辩讲稿</title>
+<style>
+  @page { size: A4; margin: 14mm 13mm 15mm 13mm; }
+  :root {
+    --ink: #1f2937; --sub: #475569; --muted: #64748b; --line: #cbd5e1;
+    --blue: #1d4ed8; --blue-dark: #1e3a8a; --blue-soft: #eff6ff;
+    --green: #047857; --green-soft: #ecfdf5; --amber: #b45309; --amber-soft: #fffbeb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink);
+    font: 10.2pt/1.66 "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+  }
+  h1 { font-size: 23pt; margin: 0 0 4px; color: #fff; letter-spacing: .5px; }
+  h2 {
+    font-size: 14.5pt; margin: 18px 0 8px; padding: 5px 10px; color: #fff;
+    background: linear-gradient(90deg, #1e3a8a, #1d4ed8); border-radius: 6px;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 12pt; margin: 13px 0 5px; color: var(--blue-dark);
+    border-left: 4px solid var(--blue); padding-left: 8px; page-break-after: avoid;
+  }
+  h4 { font-size: 10.6pt; margin: 9px 0 3px; color: #0f172a; page-break-after: avoid; }
+  p { margin: 4px 0; }
+  ul, ol { margin: 3px 0 5px; padding-left: 22px; }
+  li { margin: 1px 0; }
+  code {
+    font: 600 .92em/1.5 Consolas, "SF Mono", Menlo, monospace;
+    background: #eef2f7; color: #0f172a; padding: 0 3px; border-radius: 3px;
+  }
+  pre {
+    margin: 5px 0 8px; padding: 8px 11px; background: #0f172a; color: #e2e8f0;
+    border-radius: 6px; font: 8.6pt/1.55 Consolas, "SF Mono", Menlo, monospace;
+    white-space: pre-wrap; overflow-wrap: anywhere; page-break-inside: auto;
+  }
+  pre code { background: none; color: inherit; padding: 0; font: inherit; }
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; margin: 5px 0 9px; }
+  th, td { border: 1px solid var(--line); padding: 4px 6px; vertical-align: top; text-align: left; }
+  th { background: #e8eeff; color: #0f172a; font-weight: 700; }
+  tr { page-break-inside: avoid; }
+  a { color: var(--blue); text-decoration: none; }
+  .cover {
+    padding: 16px 18px; border-radius: 10px; color: #fff; margin-bottom: 12px;
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #0e7490 100%);
+  }
+  .cover .kicker { font-size: 9.5pt; font-weight: 700; color: #bae6fd; letter-spacing: 1px; }
+  .cover .sub { color: #e2e8f0; font-size: 10.5pt; margin-top: 4px; }
+  .cover .meta { color: #cbd5e1; font-size: 9pt; margin-top: 8px; border-top: 1px solid #ffffff33; padding-top: 6px; }
+  .lead { font-size: 10.4pt; background: var(--blue-soft); border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+  .box { background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; margin: 5px 0; page-break-inside: avoid; }
+  .box.green { background: var(--green-soft); border-color: #a7f3d0; }
+  .box.amber { background: var(--amber-soft); border-color: #fcd34d; }
+  .box.blue { background: var(--blue-soft); border-color: #bfdbfe; }
+  .box > :last-child { margin-bottom: 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid2 > div { min-width: 0; }
+  .tag {
+    display: inline-block; font-size: 8.3pt; font-weight: 700; padding: 1px 6px;
+    border-radius: 999px; background: #e0e7ff; color: #1e3a8a; margin-right: 4px; white-space: nowrap;
+  }
+  .q {
+    border-left: 3px solid var(--blue); background: #f8fafc; border-radius: 0 6px 6px 0;
+    padding: 5px 10px; margin: 5px 0; page-break-inside: avoid;
+  }
+  .q .qt { font-weight: 700; color: #1e3a8a; }
+  .q .qa { margin-top: 1px; }
+  .q .src { float: right; font-size: 7.8pt; color: var(--muted); font-weight: 400; padding-left: 8px; }
+  .flow {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 9pt;
+    background: #f1f5f9; border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; margin: 5px 0;
+  }
+  .flow span { background: #fff; border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; }
+  .flow .cur { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+  .flow .arr { border: none; background: none; padding: 0 1px; color: var(--blue-dark); font-weight: 700; }
+  .toc { font-size: 9.5pt; column-count: 2; column-gap: 22px; }
+  .toc div { margin: 1px 0; }
+  .pb { page-break-before: always; }
+  .small { font-size: 8.6pt; color: var(--muted); }
+  .kw { color: var(--blue-dark); font-weight: 700; }
+  footer { margin-top: 14px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 8.3pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="kicker">第 14–15 周 · 网络靶场基础运维开发 · 答辩讲稿</div>
+  <h1>Cyber Range 项目：前后端如何工作、如何连接</h1>
+  <div class="sub">＋ 第 14 周课件问题速答 ＋ 明天现场演示流程</div>
+  <div class="meta">依据：《网络靶场基础运维开发》第 14 周课件（42 页）　|　项目仓库：Cyberrange（React + TypeScript / FastAPI + SQLite）　|　整理日期：2026-12-16</div>
+</div>
+
+<p class="lead"><b>一句话讲清项目：</b>这是一个<b>前后端分离</b>的 Web 靶场。前端（浏览器里的 React 单页应用）负责页面和交互；后端（FastAPI 服务）负责认证、权限判断和读写 SQLite 数据库；两边用 <b>HTTP + JSON</b> 通过统一的 <code>/api/...</code> 地址连接。开发时 Vite 把 <code>/api</code> 代理到后端，上线时 nginx 做同样的事。<b>接口（API）就是两边事先定好的“合同”</b>：前端把请求发到哪个地址、要带什么信息，后端回什么 JSON、出错怎么表示。</p>
+
+<div class="toc">
+  <div><b>一、</b>项目全貌与技术栈（对照课件）</div>
+  <div><b>二、</b>前后端如何分工（课件：什么是前端和后端）</div>
+  <div><b>三、</b>前后端是怎么连接在一起的（核心）</div>
+  <div><b>四、</b>一次请求的完整链路（用户列表 / 创建用户）</div>
+  <div><b>五、</b>登录、会话与密码安全</div>
+  <div><b>六、</b>权限系统与“小A在两场比赛里的身份”</div>
+  <div><b>七、</b>接口约定（REST、业务码、错误格式）</div>
+  <div><b>八、</b>课件中的问题速答（34 题）</div>
+  <div><b>九、</b>明天现场演示流程与启动命令</div>
+  <div><b>十、</b>答辩可能追问与回答要点</div>
+  <div><b>附录 A：</b>关键文件地图</div>
+  <div><b>附录 B：</b>接口速查表</div>
+</div>
+
+<!-- ============================================================ -->
+<h2>一、项目全貌与技术栈（对照课件推荐）</h2>
+
+<p>课件《这个靶场，前端和后端分别用什么写？》推荐的组合是「前端 TypeScript + React + Ant Design；后端 Python + FastAPI」。本项目正是按这套组合实现的，并实现了认证、RBAC 权限、赛事报名、参赛区与本场名单，以及自动化测试。</p>
+
+<table>
+  <thead><tr><th style="width:11%">层次</th><th style="width:24%">课件推荐 / 概念</th><th>本项目实际实现</th><th style="width:22%">代码位置</th></tr></thead>
+  <tbody>
+    <tr><td>前端</td><td>TypeScript + React + Ant Design</td><td>React 18 + TypeScript 5.7 + Ant Design 6（表格、表单、弹窗、Tabs）+ react-router-dom + Vite 6（开发服务器与构建）</td><td><code>Cyberrange/src/</code>（<code>App.tsx</code>、<code>api.ts</code>、<code>auth.tsx</code>、<code>pages/*.tsx</code>）</td></tr>
+    <tr><td>后端</td><td>Python + FastAPI</td><td>Python 3.14 + FastAPI + Pydantic（请求校验）+ SQLAlchemy 2.0（ORM）+ SQLite（<code>backend/cyber.db</code>）</td><td><code>Cyberrange/backend/app/</code>（<code>main.py</code>、<code>auth.py</code>、<code>users.py</code>、<code>roles.py</code>、<code>contests.py</code>、<code>rbac.py</code>、<code>deps.py</code> 等）</td></tr>
+    <tr><td>认证</td><td>登录返回 token；会话凭证</td><td>JWT（HS256，含 <code>sub / iat / exp</code>，8 小时有效），写入 httpOnly Cookie <code>cyber_token</code>，也支持 <code>Authorization: Bearer &lt;token&gt;</code></td><td><code>app/auth.py</code>、<code>app/security.py</code>、<code>app/deps.py</code></td></tr>
+    <tr><td>密码存储</td><td>随机盐 + 哈希（课件《用 Python 写用户登录》）</td><td><code>hashlib.scrypt(n=16384, r=8, p=1)</code> + 16 字节随机盐，存成 <code>盐:摘要</code> 十六进制字符串</td><td><code>app/security.py · hash_password / verify_password</code></td></tr>
+    <tr><td>权限</td><td>用户—角色—权限；全平台 + 某场比赛</td><td>5 张关联表：<code>users</code>、<code>roles</code>、<code>permissions</code>（<code>competition_id</code> 为空=全平台，否则=赛事级）、<code>user_roles</code>、<code>role_permissions</code></td><td><code>app/models.py</code>、<code>app/rbac.py</code></td></tr>
+    <tr><td>接口文档</td><td>FastAPI 自动生成 <code>/docs</code></td><td>FastAPI 自动 Swagger：<code>http://127.0.0.1:8000/docs</code>；仓库内另有 <code>docs/API文档.md</code>、<code>docs/接口交接-GET-users.md</code>、<code>docs/openapi.json</code></td><td><code>docs/</code></td></tr>
+    <tr><td>测试</td><td>验证做得对不对</td><td>后端 pytest <b>38 项全通过</b>；前端 Vitest 2 项；<code>npm run build</code> = <code>tsc --noEmit &amp;&amp; vite build</code></td><td><code>backend/tests/</code>、<code>src/format.test.ts</code></td></tr>
+    <tr><td>部署</td><td>—</td><td>前端构建产物在 <code>dist/</code>；nginx 托管静态文件并反代 <code>/api/</code> 到 <code>127.0.0.1:8000</code>；后端可用 systemd（<code>deploy/cyber-range.service</code>）或 <code>deploy/start.sh</code></td><td><code>README.md · 部署</code>、<code>deploy/</code></td></tr>
+  </tbody>
+</table>
+
+<div class="box blue">
+  <b>演示账号（seed 生成）：</b><code>admin / admin12345</code>（管理员，拥有全部权限）。演示时会现场创建 <code>lin</code>（小A）、<code>office-demo</code>（普通用户）并分配角色。<br>
+  <b>数据模型：</b>共 7 张表（<code>app/models.py</code>）：<code>users</code>、<code>roles</code>、<code>permissions</code>、<code>role_permissions</code>、<code>user_roles</code>、<code>competitions</code>、<code>competition_registrations</code>。
+</div>
+
+<!-- ============================================================ -->
+<h2>二、前后端如何分工（课件：什么是前端和后端）</h2>
+
+<div class="grid2">
+  <div class="box">
+    <h3 style="margin-top:0">前端负责页面和操作</h3>
+    <ul>
+      <li>把拿到的数据排成表格（Ant Design <code>Table</code>），画出搜索框、表单、弹窗、Tab 页。</li>
+      <li>用 React 组件（<code>Admin</code>、<code>Contest</code>、<code>ContestList</code>、<code>Auth</code>）搭页面，用 <code>useState</code> 记住页面状态（用户列表、提交中、当前 Tab），用 props 传数据。</li>
+      <li>通过统一封装 <code>src/api.ts</code> 向后端发请求；根据后端返回的 <code>code</code> / 错误消息提示用户。</li>
+      <li>根据当前账号的 <code>permissions</code> 决定显不显示「后台」菜单和按钮——这只是<b>体验层</b>。</li>
+      <li>不直接碰数据库，也拿不到密码哈希、表结构。</li>
+    </ul>
+  </div>
+  <div class="box green">
+    <h3 style="margin-top:0">后端负责处理请求</h3>
+    <ul>
+      <li>FastAPI 按「HTTP 方法 + 路径」找到对应函数（如 <code>@app.get('/api/users')</code> → <code>list_users</code>）。</li>
+      <li>先认人：<code>Depends(current_user)</code> 从 Cookie/token 找到当前账号，未登录或账号停用返回 401。</li>
+      <li>再查权限：<code>require_permission</code> / <code>require_competition_permission</code>，无权限返回 403。</li>
+      <li>用 Pydantic 校验请求体（如用户名 3–64 位、密码至少 8 位），不合法返回 422。</li>
+      <li>用 SQLAlchemy 读写 SQLite，提交事务后返回统一 JSON（<code>code / message / data</code>）。</li>
+      <li><b>后端是权限的最终裁决者</b>：绕过页面直接发请求也拿不到越权数据。</li>
+    </ul>
+  </div>
+</div>
+
+<p><b>为什么分前后端（课件三点）：</b>① <b>大家看到同一份数据</b>——两台电脑刷新都从同一个后端读数据库；② <b>由后端检查谁能操作</b>——页面隐藏按钮不等于安全，真正收到请求时后端还要确认权限；③ <b>小组可以分头写</b>——先约好接口（地址、参数、返回），前端写表单、后端写保存逻辑，可以同时进行。</p>
+
+<!-- ============================================================ -->
+<h2>三、前后端是怎么连接在一起的（核心）</h2>
+
+<h3>3.1 整体连接图</h3>
+<pre><code>┌──────────────────────── 浏览器 ────────────────────────┐
+│  React 单页应用（src/App.tsx + pages/Admin.tsx …）        │
+│  点击按钮 → 调用 api('/users?q=lin')                       │
+│          → fetch('/api' + path, { credentials: 'include' })│
+└───────────────────────────┬────────────────────────────┘
+                            │ HTTP 请求：GET /api/users?q=lin（自动带 Cookie: cyber_token）
+                            ▼
+       开发环境：Vite 开发服务器 :5173  ── server.proxy['/api'] ──┐
+       生产环境：nginx :80（托管 dist/ 静态文件）── location /api/ ─┤
+                                                                  ▼
+                               FastAPI 后端 127.0.0.1:8000
+               路由 @app.get('/api/users') → Depends(current_user)
+               权限 require_permission('user:manage') → 查 SQLAlchemy
+                                                                  │
+                                                                  ▼
+                                         SQLite 数据库 backend/cyber.db
+                                                                  │
+                    返回 JSON：{ code: 0, message: "获取成功", data: [ … ] }
+                            │
+                            ▼
+        浏览器：api() 解析 JSON → setUsers(data) → React 重新渲染表格</code></pre>
+
+<p><b>两端靠三样东西“对上”：</b></p>
+<ol>
+  <li><b>地址前缀约定</b>：前端永远只写相对路径 <code>/api/...</code>，由开发代理或 nginx 转发到后端；</li>
+  <li><b>数据格式约定</b>：请求/响应都是 JSON，成功用 <code>{ code: 0, message, data }</code>，业务失败用 <code>{ code: 1001, message: "用户名已存在", data: null }</code>，HTTP 级错误统一为 <code>{ code: 401/403/404/409/422, message, data: null }</code>；</li>
+  <li><b>身份凭证传递</b>：登录后后端用 <code>Set-Cookie</code> 种下 <code>cyber_token</code>，浏览器之后自动携带（<code>credentials: 'include'</code>），后端 <code>current_user</code> 据此识别是谁。</li>
+</ol>
+
+<h3>3.2 连接配置一：开发环境用 Vite 代理（<code>vite.config.ts</code>）</h3>
+<pre><code>export default defineConfig({
+  plugins: [react()],
+  server: { proxy: { '/api': 'http://127.0.0.1:8000' } },   // 前端 :5173 的 /api 请求转发给后端 :8000
+})</code></pre>
+<p>前端代码里写 <code>fetch('/api/users')</code> 是发给自己（<code>http://127.0.0.1:5173</code>），由 Vite 转发给 8000；因为是同源访问，<b>不存在跨域问题，Cookie 也能自动带上</b>。</p>
+
+<h3>3.3 连接配置二：生产环境用 nginx（部署要点）</h3>
+<pre><code># 前端静态文件（npm run build 生成在仓库根目录 dist/）
+root /opt/Cyberrange/dist;
+location / { try_files $uri $uri/ /index.html; }        # 单页应用路由回退到 index.html
+location /api/ { proxy_pass http://127.0.0.1:8000; }     # 接口请求反代给 FastAPI
+location /docs { proxy_pass http://127.0.0.1:8000; }      # 可选：展示 Swagger 文档
+location /openapi.json { proxy_pass http://127.0.0.1:8000; }</code></pre>
+
+<h3>3.4 前端统一请求封装（<code>src/api.ts</code>）：所有接口从这里出去</h3>
+<pre><code>export async function api&lt;T = any&gt;(path: string, method = 'GET', body?: unknown): Promise&lt;T&gt; {
+  const response = await fetch('/api' + path, {          // 统一加 /api 前缀
+    method,
+    credentials: 'include',                              // 关键：带上 cyber_token Cookie
+    headers: body !== undefined ? { 'Content-Type': 'application/json' } : {},
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  })
+  if (response.status === 204) return undefined as T     // 如退出登录无响应体
+  let data: any = null
+  try { data = await response.json() } catch { /* 空响应体 */ }
+  if (!response.ok) {                                    // 4xx/5xx：后端统一返回 { code, message, data: null }
+    const error = new Error(data?.message || data?.detail || '请求失败，请检查输入')
+    error.status = response.status
+    error.code = typeof data?.code === 'number' ? data.code : response.status
+    throw error
+  }
+  return data as T
+}</code></pre>
+<p><code>Admin.tsx</code>、<code>Contest.tsx</code>、<code>ContestList.tsx</code>、<code>auth.tsx</code> 全部通过 <code>api()</code> 调后端，没有一处写死后端主机地址，所以开发/生产切换只改代理配置。</p>
+
+<h3>3.5 后端如何启动并把各模块接口“装”上去（<code>app/main.py</code>）</h3>
+<pre><code>def create_app(database_url: str, session_key: str) -&gt; FastAPI:
+    ...
+    engine = make_engine(database_url)
+    Base.metadata.create_all(engine)                        # 建表（SQLite 文件 cyber.db）
+    sessions = sessionmaker(engine, expire_on_commit=False)
+    app = FastAPI(title='Cyber Range', version='0.1.0')
+    app.state.sessions = sessions
+    app.state.session_key = session_key                    # JWT 签名密钥（SESSION_KEY 环境变量）
+
+    # 统一错误响应：{ code, message, data: null }
+    @app.exception_handler(StarletteHTTPException)
+    async def _http_exception_handler(request, exc):
+        return JSONResponse(status_code=exc.status_code,
+                            content={'code': exc.status_code, 'message': str(exc.detail), 'data': None})
+    @app.exception_handler(RequestValidationError)
+    async def _validation_exception_handler(request, exc):
+        return JSONResponse(status_code=422,
+                            content={'code': 422, 'message': '请求参数不符合要求', 'data': None})
+
+    from app.deps import current_user
+    from app import auth, contests, roles, users
+    auth.install(app, sessions, current_user)              # 每个模块的 install() 往 app 上挂路由
+    contests.install(app, sessions, current_user)
+    users.install(app, sessions, current_user)
+    roles.install(app, sessions, current_user)
+    return app</code></pre>
+<div class="box">
+  <b><code>def install(app, sessions, current_user)</code> 是什么？</b>是项目自己约定的“插件安装函数”，不是 FastAPI 语法。<code>users.py</code> 里的 <code>install()</code> 把 <code>@app.get('/api/users')</code> 等路由挂到传入的 <code>app</code> 上；<code>sessions</code> 供每次请求开数据库会话；<code>current_user</code> 用作 <code>Depends(current_user)</code> 校验登录。这样按功能拆分文件，<code>main.py</code> 只负责组装，避免模块之间循环 import。<br>
+  <b>启动入口：</b><code>backend/app/server.py</code> → <code>python -m uvicorn app.server:factory --factory --host 127.0.0.1 --port 8000</code>。
+</div>
+
+<h3>3.6 前端入口与登录态保持（<code>src/App.tsx</code>）</h3>
+<ul>
+  <li>页面加载时 <code>useEffect</code> 调 <code>GET /api/auth/me</code>：成功得到 <code>{ id, username, role, permissions }</code> 存进 <code>AuthContext</code>；失败（401）则 <code>me = null</code>，页面显示登录/注册组件 <code>&lt;Auth /&gt;</code>。</li>
+  <li>路由：<code>/</code>（比赛中心）、<code>/contest/:id</code>（比赛详情）、<code>/admin</code>（后台）。未登录访问任何路由都渲染 <code>&lt;Auth /&gt;</code>。</li>
+  <li>顶部导航：登录后显示「赛事」；<code>showAdmin = role === 'admin' || permissions 包含 user:manage / role:manage / contest:manage</code> 时才显示「后台」。右上角账号下拉显示「用户名（角色）」和「退出登录」。</li>
+  <li>退出：<code>POST /api/auth/logout</code>（后端删除 Cookie）→ <code>setMe(null)</code> 回到登录页。</li>
+  <li>主题切换（深色/浅色）只影响 Ant Design 主题与 CSS，存在 <code>localStorage</code>，与后端无关。</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2>四、一次请求的完整链路（用户列表 / 创建用户）</h2>
+
+<h3>4.1 例 1：打开后台 → 用户管理（<code>GET /api/users?q=</code>）</h3>
+<div class="flow">
+  <span>点击「用户管理」</span><span class="arr">→</span><span>Admin.tsx loadUsers</span><span class="arr">→</span><span>api('/users?q=')</span><span class="arr">→</span><span class="cur">GET /api/users?q=</span><span class="arr">→</span><span>Vite/nginx 转发</span><span class="arr">→</span><span>FastAPI list_users</span><span class="arr">→</span><span>SQLite</span><span class="arr">→</span><span>React 渲染表格</span>
+</div>
+<table>
+  <thead><tr><th style="width:4%">#</th><th style="width:20%">位置（文件/函数）</th><th>做了什么</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td><code>src/pages/Admin.tsx · loadUsers</code></td><td>调用 <code>api(`/users?q=${encodeURIComponent(search)}`)</code>，默认 <code>method='GET'</code>。</td></tr>
+    <tr><td>2</td><td><code>src/api.ts · api</code></td><td><code>fetch('/api/users?q=')</code>，<code>credentials: 'include'</code>，浏览器自动带上域名下的 <code>cyber_token</code> Cookie。</td></tr>
+    <tr><td>3</td><td>Vite 代理 / nginx</td><td>把 <code>/api/...</code> 转发到 <code>http://127.0.0.1:8000</code>，路径保持不变。</td></tr>
+    <tr><td>4</td><td><code>app/deps.py · current_user</code></td><td>从 Cookie <code>cyber_token</code> 或 <code>Authorization: Bearer …</code> 取 token → <code>decode_token</code>（JWT HS256 验签 + 检查 <code>exp</code>，取 <code>sub</code> 作为 user_id）→ 查 <code>users</code> 表；解码失败/用户不存在 → 401「登录已失效」，<code>status == 'ban'</code> → 401「账号不可用」。</td></tr>
+    <tr><td>5</td><td><code>app/users.py · list_users</code></td><td><code>require_permission(db, user.id, USER_MANAGE)</code>：从 <code>user_roles → role_permissions → permissions</code> 查该账号全平台权限；没有 <code>user:manage</code> → 403「当前账号没有执行此操作的权限」。</td></tr>
+    <tr><td>6</td><td><code>app/users.py · list_users</code></td><td><code>select(User).order_by(User.id)</code>；若 <code>q.strip()</code> 非空则 <code>User.username.contains(q.strip())</code> 过滤；每条用 <code>user_repr()</code> 组装角色信息。</td></tr>
+    <tr><td>7</td><td>响应 → 前端</td><td>返回 <code>{code:0, message:'获取成功', data:[{id, username, status, roles:[{id,code,name}], role_ids:[…]}]}</code>；前端 <code>setUsers(r.data)</code>，Ant Design <code>Table</code> 渲染；出错则 <code>message.error(e.message)</code>。</td></tr>
+  </tbody>
+</table>
+
+<h3>4.2 例 2：点击「创建用户」（<code>POST /api/users</code>）——对应课件《点下「创建用户」以后发生了什么》</h3>
+<table>
+  <thead><tr><th style="width:12%">环节</th><th style="width:44%">前端（TypeScript + React + Ant Design）</th><th>后端（Python + FastAPI）</th></tr></thead>
+  <tbody>
+    <tr><td>表单</td><td><code>Admin.tsx</code> 的 Modal + <code>Form</code>（username、password）；模板给前端提示（用户名 3–64 位字母/数字/_/-，密码至少 8 位）。</td><td><code>UserCreate</code>（Pydantic）：<code>username</code> 3–64、正则 <code>^[a-zA-Z0-9_-]+$</code>；<code>password</code> 8–128。不合法 → 422 <code>{code:422, message:'请求参数不符合要求', data:null}</code>。</td></tr>
+    <tr><td>提交</td><td>表单校验通过 → <code>onFinish</code> → <code>api('/users', 'POST', values)</code>，发 JSON <code>{username, password}</code>。</td><td>路由 <code>@app.post('/api/users') → create_user</code>；先 <code>Depends(current_user)</code> 认人，再 <code>require_permission(USER_MANAGE)</code> 查权限（选手 → 403）。</td></tr>
+    <tr><td>重名</td><td>判断 <code>r.code === 1001</code> → <code>message.error('用户名已存在')</code>，保留表单让用户改。</td><td>查到同名用户 → 返回 HTTP 200 <code>{code:1001, message:'用户名已存在', data:null}</code>（与课件业务码约定一致）。</td></tr>
+    <tr><td>成功</td><td><code>message.success(r.message)</code>，清空表单，<code>loadUsers()</code> 重新拉列表。</td><td>新建 <code>User(username, password_hash=hash_password(password))</code>（随机盐 + scrypt）→ 分配默认 <code>player</code> 角色（<code>UserRole(competition_id=0)</code>）→ <code>commit()</code> → 返回 <code>{code:0, message:'创建成功', data:{id, username}}</code>。</td></tr>
+  </tbody>
+</table>
+<div class="box amber">
+  <b>为什么要校验两次？</b>前端 Ant Design 表单和 TypeScript 类型检查能在用户输入时提前提示（对应课件 TypeScript 页）；但用户可以直接发请求，所以后端 Pydantic 参数校验 + 权限检查是最终防线。测试 <code>test_user_manage_requires_permission</code> 验证普通用户 POST/GET <code>/api/users</code> 都是 403。
+</div>
+
+<h3>4.3 前端页面与后端接口对应关系</h3>
+<table>
+  <thead><tr><th style="width:18%">前端页面/文件</th><th>调用的后端接口</th><th style="width:24%">页面上的作用</th></tr></thead>
+  <tbody>
+    <tr><td><code>auth.tsx</code> 登录/注册页</td><td><code>POST /api/auth/register</code>、<code>POST /api/auth/login</code>、<code>GET /api/auth/me</code></td><td>注册后提示并回到登录页；登录成功后拉 <code>me</code> 进入系统；「忘记密码？」只提示联系管理员</td></tr>
+    <tr><td><code>App.tsx</code> 顶部导航</td><td><code>GET /api/auth/me</code>、<code>POST /api/auth/logout</code></td><td>判断是否登录、显示「后台」入口、退出登录</td></tr>
+    <tr><td><code>pages/Admin.tsx</code> 后台·用户管理</td><td><code>GET /api/users?q=</code>、<code>POST /api/users</code>、<code>PATCH /api/users/{id}/status</code>、<code>POST /api/users/{id}/reset-password</code></td><td>搜索/列表、新建用户、停用启用、重置密码</td></tr>
+    <tr><td><code>pages/Admin.tsx</code> 后台·角色管理</td><td><code>GET /api/roles</code>、<code>GET /api/permissions</code>、<code>POST /api/roles</code>、<code>PUT /api/users/{id}/roles</code></td><td>新建角色并勾选全平台/某场比赛权限；给用户分配角色（需 <code>role:manage</code>）</td></tr>
+    <tr><td><code>pages/ContestList.tsx</code> 赛事列表</td><td><code>GET /api/contests</code></td><td>赛事列表（含 <code>can_manage</code> 标签）</td></tr>
+    <tr><td><code>pages/Contest.tsx</code> 赛事详情</td><td><code>GET /api/contests/{id}</code>、<code>POST .../register</code>、<code>GET .../participation</code>、<code>GET .../play</code>、<code>GET .../participants</code></td><td>报名与参赛区 / 本场名单（<code>can_manage</code> 才显示）Tab</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ -->
+<h2>五、登录、会话与密码安全（对应课件《用 Python 写用户登录》《后端源码·登录与会话》）</h2>
+
+<h3>5.1 登录流程（<code>app/auth.py · login</code> + <code>app/security.py</code>）</h3>
+<div class="flow">
+  <span>前端提交 username / password</span><span class="arr">→</span><span class="cur">POST /api/auth/login</span><span class="arr">→</span><span>查 users 表</span><span class="arr">→</span><span>取出盐重算哈希并比较</span><span class="arr">→</span><span>检查 status=active</span><span class="arr">→</span><span>签发 JWT + Set-Cookie cyber_token</span><span class="arr">→</span><span>前端 GET /api/auth/me 进入系统</span>
+</div>
+<pre><code># app/auth.py（节选，对齐课件伪代码）
+user = db.scalar(select(User).where(User.username == data.username))
+if not user:
+    hash_password(data.password)          # 查不到账号也补做一次哈希，拉平耗时（防时序探测）
+    raise HTTPException(401, '账号或密码有误，或账号已停用')
+if not verify_password(data.password, user.password_hash) or user.status != 'active':
+    raise HTTPException(401, '账号或密码有误，或账号已停用')
+token = create_token(user.id, app.state.session_key)
+response.set_cookie('cyber_token', token, httponly=True, samesite='lax', max_age=28800)
+return {'username': user.username, 'role': role_of(db, user.id), 'token': token}
+
+# app/security.py
+def hash_password(password: str, salt: str | None = None) -&gt; str:
+    salt = salt or secrets.token_hex(16)                      # 16 字节随机盐（十六进制）
+    digest = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=16384, r=8, p=1).hex()
+    return f'{salt}:{digest}'                                 # 存成「盐:摘要」
+def verify_password(password: str, stored: str) -&gt; bool:
+    salt = stored.partition(':')[0]
+    return hmac.compare_digest(hash_password(password, salt), stored)
+def create_token(user_id: int, session_key: str) -&gt; str:
+    now = int(time.time())
+    return jwt.encode({'sub': str(user_id), 'iat': now, 'exp': now + 28800}, session_key, algorithm='HS256')</code></pre>
+
+<h3>5.2 后续每个请求怎么“认出”当前用户（<code>app/deps.py · current_user</code>）</h3>
+<ul>
+  <li>读取 <code>request.cookies['cyber_token']</code>；没有则看请求头 <code>Authorization: Bearer &lt;token&gt;</code>（方便 Swagger/接口测试工具）。</li>
+  <li><code>decode_token</code> 用 <code>SESSION_KEY</code> 验证 JWT 签名和过期时间（8 小时），取出 <code>sub</code> 即 <code>user_id</code>。</li>
+  <li>查数据库该用户：不存在 → 401「登录已失效」；<code>status == 'ban'</code> → 401「账号不可用」。</li>
+  <li>各路由通过 <code>user=Depends(current_user)</code> 拿到当前用户对象，用于后续权限判断和取 <code>user.id</code>。</li>
+</ul>
+
+<h3>5.3 其余认证接口</h3>
+<table>
+  <thead><tr><th style="width:30%">接口</th><th>行为</th></tr></thead>
+  <tbody>
+    <tr><td><code>POST /api/auth/register</code>（201）</td><td>重名 409「账号已存在」；创建用户并分配 <code>player</code> 角色；返回 <code>{id, username, role:'player', message:'注册成功，请登录'}</code>。当前版本注册成功后<b>不自动登录</b>，前端切回登录表单手动登录。</td></tr>
+    <tr><td><code>GET /api/auth/me</code></td><td>返回 <code>{id, username, role, permissions:[…]}</code>；<code>role</code> 取全平台角色（admin/operator/player），<code>permissions</code> 是该用户所有权限 code 排序后的列表（含赛事级 <code>competition:manage:&lt;id&gt;</code>）。</td></tr>
+    <tr><td><code>POST /api/auth/logout</code>（204）</td><td><code>delete_cookie('cyber_token')</code>；前端清空 <code>me</code> 回到登录页。别名 <code>POST /api/logout</code>，登录别名 <code>POST /api/login</code>。</td></tr>
+    <tr><td>忘记密码</td><td>后端不提供自助重置接口；登录页点击「忘记密码？」只显示「请联系管理员，由管理员在后台『用户管理』中重置密码」。管理员通过 <code>POST /api/users/{id}/reset-password</code> 重置（<code>user:manage</code>）。</td></tr>
+  </tbody>
+</table>
+
+<div class="box blue">
+  <b>与课件示例的关系：</b>课件用服务端会话（<code>start_session</code> 存会话表）并返回 token；本项目用<b>无状态 JWT</b>（签名 + 8 小时过期）作为登录凭证，保存在 httpOnly Cookie 里。好处是不用查会话表，坏处是服务端不能立刻吊销单个 token（退出靠删 Cookie，等过期自然失效）；这是课堂范围内的合理取舍。可以用一句话向老师说明：<b>“凭证换了形式，流程和课件一致：登录验证密码哈希和账号状态 → 发凭证 → 后续请求带凭证 → current_user 找到对应账号。”</b>
+</div>
+
+<!-- ============================================================ -->
+<h2>六、权限系统与“小A在两场比赛里的身份”（对应课件后端源码 34–42）</h2>
+
+<h3>6.1 权限数据模型（5 张表）</h3>
+<pre><code>users ──&lt; user_roles &gt;── roles ──&lt; role_permissions &gt;── permissions
+        (user_id, role_id, competition_id)       (role_id, permission_id)
+         competition_id = 0 表示「全平台角色」    权限 code 举例：
+                                                  user:manage / role:manage / contest:manage
+                                                  competition:manage:&lt;比赛id&gt;（赛事级权限）</code></pre>
+<ul>
+  <li><b>全平台权限</b>：<code>user:manage</code>（管理用户）、<code>role:manage</code>（管理角色）、<code>contest:manage</code>（管理全部赛事，管理员默认有）。对应 <code>permissions.competition_id</code> 为 <code>NULL</code>。</li>
+  <li><b>赛事级权限</b>：每场比赛有一行权限 <code>competition:manage:&lt;比赛id&gt;</code>（<code>permissions.competition_id</code> 指向该比赛）。角色勾选它就只管理那一场。</li>
+  <li><code>user_roles</code> 记录「某用户拥有某角色」，本项目把全平台角色写成 <code>competition_id = 0</code>，查询用户全平台权限时加 <code>UserRole.competition_id == 0</code> 条件。</li>
+</ul>
+
+<h3>6.2 判定函数（<code>app/rbac.py</code>，名字与课件一致）</h3>
+<table>
+  <thead><tr><th style="width:30%">函数</th><th>逻辑</th></tr></thead>
+  <tbody>
+    <tr><td><code>user_permission_codes(db, user_id)</code></td><td>三表 JOIN（<code>Permission → RolePermission → UserRole</code>）返回该用户全平台权限 code 集合（<code>UserRole.competition_id == 0</code>）。</td></tr>
+    <tr><td><code>has_permission(db, user_id, *codes)</code></td><td>权限集合是否包含任一 <code>codes</code> → True/False。</td></tr>
+    <tr><td><code>require_permission(db, user_id, *codes)</code></td><td>不满足时 <code>raise HTTPException(403, '当前账号没有执行此操作的权限')</code>；通过则返回权限集合。<b>has_* 返回真假，require_* 失败抛 403</b>——正是课件第 34 页的约定。</td></tr>
+    <tr><td><code>has_competition_permission(db, competition_id, user_id)</code></td><td>有 <code>contest:manage</code>（管理员可管所有比赛）或 <code>competition:manage:&lt;competition_id&gt;</code> → True。</td></tr>
+    <tr><td><code>require_competition_permission(db, competition_id, user_id)</code></td><td>比赛不存在 → 404「比赛不存在」；无权限 → 403「当前账号没有本场赛事的管理权限」。</td></tr>
+  </tbody>
+</table>
+<p class="small">课件示例用原生 SQL <code>SELECT 1 FROM user_roles ur JOIN role_permissions rp … JOIN permissions p … WHERE ur.user_id = ? AND p.competition_id = ? AND p.code = ? LIMIT 1</code> 判断；本项目用 SQLAlchemy ORM 查询，语义相同。课件路径 <code>/api/competitions</code> 在本项目叫 <code>/api/contests</code>（业务含义一致）。</p>
+
+<h3>6.3 哪些接口检查什么权限（答辩常问）</h3>
+<table>
+  <thead><tr><th style="width:40%">接口</th><th style="width:22%">要求</th><th>无权限时</th></tr></thead>
+  <tbody>
+    <tr><td><code>GET /api/users</code>、<code>POST /api/users</code>、<code>PATCH /api/users/{id}/status</code>、<code>POST /api/users/{id}/reset-password</code></td><td><code>user:manage</code></td><td>403</td></tr>
+    <tr><td><code>PUT /api/users/{id}/roles</code>、<code>POST /api/roles</code></td><td><code>role:manage</code></td><td>403</td></tr>
+    <tr><td><code>GET /api/contests/{id}/participants</code>（本场名单）</td><td><code>competition:manage:&lt;id&gt;</code> 或 <code>contest:manage</code></td><td>403</td></tr>
+    <tr><td><code>GET /api/contests/{id}/play</code>（进入参赛区）</td><td>已报名本场</td><td>403「只有已报名的本场选手可以进入参赛区」</td></tr>
+    <tr><td><code>GET /api/roles</code>、<code>GET /api/permissions</code>、<code>GET /api/contests</code> 等</td><td>登录即可</td><td>401</td></tr>
+  </tbody>
+</table>
+
+<h3>6.4 业务规则与冲突（课件第 3 页「小A在两场比赛里的身份」＋后端源码 37–42）</h3>
+<ul>
+  <li><b>本场管理人员不能报名本场</b>：<code>POST /api/contests/{id}/register</code> 先查 <code>has_competition_permission</code>，有本场管理权限 → 409「本场赛事的管理人员不能报名参赛」。所以小A（新生赛裁判）不能报名新生赛，但可以报名校赛。</li>
+  <li><b>已报名某场的用户不能再被授予该场管理角色</b>：<code>PUT /api/users/{id}/roles</code> 检查新角色带来的 <code>competition:manage:&lt;id&gt;</code> 是否与本人已报名比赛冲突 → 409「该用户已报名「…」，不能再授予本场管理角色「…」」。</li>
+  <li><b>报名写入报名表</b>：<code>CompetitionRegistration(competition_id, user_id)</code>（联合主键）；重复报名 → 409「你已经报名这场比赛」；开赛后报名 → 409「报名已截止」。</li>
+  <li><b>初始管理员固定</b>：给 <code>admin</code> 保存角色 → 409「初始管理员的角色固定」。</li>
+  <li><b>不能停用当前登录账号</b> → 409「不能停用当前登录账号」。</li>
+</ul>
+
+<h3>6.5 走查一遍小A场景（每步对应哪个接口）</h3>
+<ol>
+  <li>管理员创建角色「新生赛裁判」：<code>GET /api/permissions</code> 拿到「管理赛事 · 新生赛」的权限 id → <code>POST /api/roles</code> 带上 <code>permission_ids</code> → 角色保存了 <code>competition:manage:&lt;新生赛id&gt;</code>。</li>
+  <li>管理员把该角色分给小A：<code>PUT /api/users/{lin_id}/roles</code>，body <code>{role_ids:[该角色id]}</code>（需 <code>role:manage</code>）。</li>
+  <li>小A用 <code>lin</code> 登录：<code>POST /api/auth/login</code> → Cookie；前端 <code>GET /api/auth/me</code> 的 <code>permissions</code> 里出现 <code>competition:manage:&lt;新生赛id&gt;</code>。</li>
+  <li>赛事列表：<code>GET /api/contests</code> 对每场计算 <code>can_manage = has_competition_permission(...)</code> → 新生赛 <code>can_manage=true</code>（前端显示「本场管理员」标签），校赛 <code>false</code>。</li>
+  <li>进入新生赛：请求 <code>GET /api/contests/&lt;新生赛id&gt;/participants</code> 通过 <code>require_competition_permission</code> → 返回 <code>{code:0, message:'获取成功', data:[{id, username}]}</code>，前端才显示「本场名单」Tab。</li>
+  <li>小A报名校赛：<code>POST /api/contests/&lt;校赛id&gt;/register</code> → 201，自动建 1 人队 → 前端显示「进入参赛区」按钮 → <code>GET /api/contests/&lt;校赛id&gt;/play</code> 返回 <code>{code:0, message:'可以进入参赛区', …}</code>。</li>
+  <li>小A尝试进入新生赛参赛区：<code>GET /api/contests/&lt;新生赛id&gt;/play</code> → 未报名 → 403。请求校赛本场名单：没有校赛管理权限 → 403。</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2>七、接口约定（前后端的“合同”）：REST、业务码与错误格式</h2>
+
+<table>
+  <thead><tr><th style="width:14%">HTTP 方法</th><th style="width:26%">语义</th><th>本项目例子</th></tr></thead>
+  <tbody>
+    <tr><td><code>GET</code></td><td>读取资源</td><td><code>GET /api/users?q=lin</code>、<code>GET /api/contests</code>、<code>GET /api/contests/{id}/participants</code></td></tr>
+    <tr><td><code>POST</code></td><td>新建 / 动作</td><td><code>POST /api/users</code>、<code>POST /api/auth/login</code>、<code>POST /api/contests/{id}/register</code>、<code>POST /api/roles</code></td></tr>
+    <tr><td><code>PUT</code></td><td>整体覆盖保存</td><td><code>PUT /api/users/{id}/roles</code>（覆盖角色）</td></tr>
+    <tr><td><code>PATCH</code></td><td>局部修改</td><td><code>PATCH /api/users/{id}/status</code>（active / ban）</td></tr>
+    <tr><td><code>DELETE</code></td><td>删除</td><td>本项目未使用删除接口；退出登录用 <code>POST /api/auth/logout</code></td></tr>
+  </tbody>
+</table>
+
+<h4>状态码与业务码怎么配合</h4>
+<ul>
+  <li><b>成功</b>：HTTP 200，响应体 <code>{"code":0,"message":"获取成功","data":…}</code>（用户管理、角色、名单、参赛区等接口）；部分创建接口用 201，删除/退出用 204。</li>
+  <li><b>业务失败但请求正常处理</b>：HTTP 200 + 业务码，如用户名重复 <code>{"code":1001,"message":"用户名已存在","data":null}</code>。前端先看 HTTP 是否 2xx，再看响应体 <code>code</code> 分支处理。</li>
+  <li><b>HTTP 级错误</b>（由 <code>main.py</code> 统一异常处理器输出，<b>不是</b> <code>{"detail": ...}</code>）：401 未登录/失效、403 无权限、404 不存在、409 业务冲突、422 参数校验失败 → 响应体都是 <code>{"code":&lt;状态码&gt;,"message":"…","data":null}</code>。</li>
+</ul>
+
+<h4>前后端怎么联调</h4>
+<ul>
+  <li>启动后端后打开 <code>http://127.0.0.1:8000/docs</code>（FastAPI 自动 Swagger）：看请求方法/路径、参数、请求体字段与必填、响应状态码；点 <b>Try it out</b> 直接试（先在 <code>POST /api/auth/login</code> 登录或用 Authorize 填 <code>Bearer &lt;token&gt;</code>）。</li>
+  <li>给前端同事的接口说明示例：<code>docs/接口交接-GET-users.md</code>——包含地址、query 参数 <code>q</code>、Cookie/Bearer 鉴权、返回字段表、真实响应示例、401/403/422 错误格式、curl 自测命令。</li>
+  <li>项目的接口总表在 <code>docs/API文档.md</code>（注意其开头错误格式描述已过时，实际以 <code>{code,message,data}</code> 为准）。</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2>八、课件中的问题速答（34 题）</h2>
+<p class="small">整理自课件 42 页中的提问、折叠问答（details）与讲解备注；每题都附了本项目的对应实现/答案，答辩时可以直接引用。</p>
+
+<h3>A. 前后端概念与工具（课件：什么是前端和后端 ～ 小组怎么一起做「新建用户」）</h3>
+
+<div class="q"><span class="src">课件 · 什么是前端和后端</span><div class="qt">1. 打开「用户管理」，前端和后端各做什么？</div>
+<div class="qa">前端（<code>src/pages/Admin.tsx</code>）用 React + Ant Design 画出表格、搜索框、新建用户表单，通过 <code>api()</code> 调 <code>GET /api/users</code> 并把返回的 <code>data</code> 排成表格；后端（<code>app/users.py · list_users</code>）收到请求后先检查登录（<code>current_user</code>）和 <code>user:manage</code> 权限，再从 SQLite 的 <code>users/roles</code> 表读出账号和角色，返回 <code>{code:0, message:"获取成功", data:[…]}</code>。浏览器本身不存账号数据，数据来自后端。</div></div>
+
+<div class="q"><span class="src">课件 · 为什么要分前端和后端</span><div class="qt">2. 为什么把页面和处理数据的程序分开写？</div>
+<div class="qa">三个理由：<b>① 大家看到同一份数据</b>——两台电脑刷新都从同一个后端读数据库（本项目 SQLite 文件 <code>backend/cyber.db</code>）；<b>② 由后端检查谁能操作</b>——前端可按身份隐藏按钮，但后端收到请求还要再确认权限（选手直接调 <code>POST /api/users</code> 也会 403）；<b>③ 小组可以分头写</b>——先约好接口（如 <code>POST /api/users</code> 传 <code>{username,password}</code>，返回 <code>{code,message,data}</code>），前端做表单、后端做保存，可以同时开发。</div></div>
+
+<div class="q"><span class="src">课件 · 为什么要分前端和后端</span><div class="qt">3. 一个账号被停用后，换台电脑还能登录吗？</div>
+<div class="qa">不能。后端查的是数据库里同一条账号记录：停用后 <code>users.status = 'ban'</code>，登录时 <code>verify_password(...) or user.status != 'active'</code> 直接返回 401「账号或密码有误，或账号已停用」；已登录的会话在 <code>current_user</code> 里也会被拦下（401「账号不可用」）。跟用哪台电脑无关。</div></div>
+
+<div class="q"><span class="src">课件 · 点下「创建用户」以后发生了什么</span><div class="qt">4. 点下「创建用户」以后发生了什么？后端说名字已经用过，页面应提示什么？</div>
+<div class="qa">浏览器发 <code>POST /api/users</code>（请求）→ 后端检查权限、参数、写数据库 → 把结果发回（响应）。重名时后端仍返回 HTTP 200，但响应体是 <code>{"code":1001,"message":"用户名已存在","data":null}</code>；前端 <code>Admin.tsx</code> 判断 <code>r.code === 1001</code> 就用 <code>message.error('用户名已存在')</code> 提示，并保留表单让用户换一个用户名；成功（<code>code:0</code>）则提示创建成功并重新读取列表。</div></div>
+
+<div class="q"><span class="src">课件 · REST API</span><div class="qt">5. REST API 怎么区分读取和创建？两条请求里的 /api/users 为什么相同？</div>
+<div class="qa"><code>/api/users</code> 表示「用户」这个资源，用 HTTP 方法说明要对它做什么：<code>GET /api/users</code> 读取列表，<code>POST /api/users</code> 创建账号；同理 <code>PUT /api/users/{id}/roles</code> 覆盖保存角色，<code>PATCH /api/users/{id}/status</code> 停用/启用。地址都是 <code>/api/users</code> 开头，因为它们操作的都是「用户」这一类资源。</div></div>
+
+<div class="q"><span class="src">课件 · REST API 讲解备注</span><div class="qt">6. 用同一个用户名建两次账号，两次都 HTTP 200，哪一次真的创建了？</div>
+<div class="qa">第一次：<code>code: 0</code>「创建成功」，<b>真的创建了</b>；第二次：<code>code: 1001</code>「用户名已存在」，没创建。HTTP 200 只说明「请求被正常处理」，业务结果要看响应体的业务码 <code>code</code>。前端按 <code>code</code> 分支：0 刷新列表，1001 提示重名。</div></div>
+
+<div class="q"><span class="src">课件 · TypeScript 为什么要转成 JavaScript</span><div class="qt">7. TypeScript 为什么要转成 JavaScript？</div>
+<div class="qa">浏览器直接运行的网页脚本是 JavaScript。TypeScript 多了类型标注（如 <code>id: number</code>），写代码时工具可以提前检查错误；构建时由工具去掉类型生成 JS 给浏览器。本项目 <code>npm run build</code> = <code>tsc --noEmit</code>（类型检查）+ <code>vite build</code>（打包到 <code>dist/</code>）。</div></div>
+
+<div class="q"><span class="src">课件 · TypeScript 账号编号类型</span><div class="qt">8. 给账号编号加上引号会怎样？</div>
+<div class="qa"><code>"7"</code> 变成字符串，与 <code>type User = { id: number; username: string }</code> 不符，编辑器报 <b>TS2322</b>（红色波浪线）。这只是开发时挡住错误；等后端收到真实提交的数据，Pydantic 还会按接口规则再检查一遍（不合法返回 422）。</div></div>
+
+<div class="q"><span class="src">课件 · React 定义并使用组件</span><div class="qt">9. 课件 UserRow 示例两行分别显示什么？改成 active 后哪行变？</div>
+<div class="qa"><code>&lt;UserRow username="lin" status="ban" /&gt;</code> → <b>lin 显示「已停用」</b>；<code>&lt;UserRow username="office-demo" status="active" /&gt;</code> → <b>显示「已启用」</b>。把 lin 的 status 改成 <code>active</code> 后第一行变成「已启用」。props（传给组件的参数）在组件里用 <code>props.status === "active"</code> 判断。</div></div>
+
+<div class="q"><span class="src">课件 · React 提交表单时怎么用状态</span><div class="qt">10. 提交表单时按钮在点击前、等回复时、请求结束后分别什么状态？</div>
+<div class="qa"><code>busy</code> 初始 <code>false</code>：按钮<b>可点</b>，显示「创建用户」；点击后 <code>setBusy(true)</code>：按钮<b>禁用</b>，显示「保存中…」；请求结束后在 <code>finally</code> 里 <code>setBusy(false)</code> 恢复可点——即使请求失败也能恢复。本项目 <code>Admin.tsx</code> 的 <code>resetBusy</code> 等提交按钮也是同样思路。</div></div>
+
+<div class="q"><span class="src">课件 · FastAPI 用 Python 写一个接口</span><div class="qt">11. FastAPI 怎么接住浏览器的请求？</div>
+<div class="qa">装饰器 <code>@app.get("/api/users")</code> 把「GET /api/users」绑定到 <code>list_users</code> 函数。浏览器发来 <code>GET /api/users</code> → FastAPI 按方法和路径找到函数并运行 → 把返回的字典转成 JSON 给浏览器。本项目里 FastAPI 还负责：<code>Depends(current_user)</code> 注入当前登录用户、Pydantic 自动校验请求参数、异常处理器统一错误格式。</div></div>
+
+<div class="q"><span class="src">课件 · FastAPI 在文档中查看接口定义</span><div class="qt">12. /docs 里怎么读「创建用户」的接口定义？</div>
+<div class="qa">展开 <code>POST /api/users</code>：标题上是请求方法和路径；<b>Request body</b> 里看 JSON 字段、类型和必填项（<code>username</code>、<code>password</code>）；<b>Responses</b> 看 200/401/403/422 各状态码及响应体。现场试用：先 <code>Try it out</code> 调 <code>POST /api/auth/login</code>（本项目登录别名 <code>/api/login</code>），或点 Authorize 填 <code>token</code>，再回来用同一个用户名请求两次，比较 HTTP 200 下的业务码。本项目文档地址：<code>http://127.0.0.1:8000/docs</code>。</div></div>
+
+<div class="q"><span class="src">课件 · 小组怎么一起完成「新建用户」</span><div class="qt">13. 小组怎么分工？三种请求结果各是什么？</div>
+<div class="qa">先约定 <code>POST /api/users</code> 及返回格式；前端用 TypeScript + React + Ant Design 做表单、提交、提示；后端用 Python + FastAPI 做权限检查、参数校验、保存。结果：<b>管理员用新用户名创建</b> → HTTP 200，<code>code: 0</code> 创建成功；<b>管理员用同一个用户名再创建</b> → HTTP 200，<code>code: 1001</code> 用户名已存在；<b>选手账号请求创建</b> → HTTP 403，<code>{"code":403,"message":"当前账号没有执行此操作的权限","data":null}</code>（需要 <code>user:manage</code>）。</div></div>
+
+<div class="q"><span class="src">课件 · 前后端接口交接</span><div class="qt">14. 把用户列表接口交给前端同事，要给他什么？</div>
+<div class="qa">一条接口“合同”：地址和参数 <code>GET /api/users?q=</code>；鉴权（登录 + <code>user:manage</code> 权限，Cookie <code>cyber_token</code> 或 <code>Authorization: Bearer</code>）；响应字段（<code>data[]</code> 的 <code>id、username、status、roles、role_ids</code>）；错误格式（401/403/422 的 <code>{code,message,data:null}</code>）；真实响应示例与 curl 自测命令。本项目已整理在 <code>docs/接口交接-GET-users.md</code>，也可以让同事开 <code>/docs</code> 在线看。</div></div>
+
+<div class="q"><span class="src">课件 · 忘记密码 / 用户管理</span><div class="qt">15. 忘记密码怎么处理？</div>
+<div class="qa">本项目出于安全考虑不提供自助重置（避免任意用户改他人密码）：登录页「忘记密码？」只显示「请联系管理员，由管理员在后台『用户管理』中重置密码」；管理员在后台点「重置密码」（<code>POST /api/users/{id}/reset-password</code>，需 <code>user:manage</code>），之后用新密码登录。</div></div>
+
+<h3>B. Python 登录与后端源码（课件 12、34–42）</h3>
+
+<div class="q"><span class="src">课件 · 用 Python 写用户登录</span><div class="qt">16. 小A账号状态是 ban 时，登录函数执行哪个 return？还会创建会话吗？</div>
+<div class="qa">执行 <code>if input_hash != stored_hash or user["status"] != "active": return login_failed()</code> 这一行；<b>不会</b>走到 <code>create_session</code>，不返回 token。失败时页面统一提示「账号或密码有误，或账号已停用」。本项目对应 <code>auth.py</code>：<code>if not verify_password(...) or user.status != 'active': raise HTTPException(401, _LOGIN_ERROR)</code>。</div></div>
+
+<div class="q"><span class="src">课件 · 为什么要加盐</span><div class="qt">17. 为什么要给密码加盐？盐存在哪里？</div>
+<div class="qa">创建账号时为密码生成随机盐，和哈希摘要一起存进 <code>users.password_hash</code>，格式「盐:摘要」。相同密码配上不同的盐会算出不同摘要，即使数据库泄露，也不能拿一张通用哈希表直接对照，每条记录都要单独计算。登录时从冒号前取出原来的盐，和输入密码一起重算，再比较两份结果。本项目：16 字节随机盐（<code>secrets.token_hex(16)</code>）+ <code>scrypt</code>，比较用 <code>hmac.compare_digest</code>。</div></div>
+
+<div class="q"><span class="src">课件 · 后端源码 has 和 require 函数</span><div class="qt">18. has_* 和 require_* 有什么区别？假设某账号只有 role:manage，用 has_permission 检查 USER_MANAGE 会怎样？</div>
+<div class="qa"><code>has_*</code> 返回 True 或 False；<code>require_*</code> 调用 <code>has_*</code>，判断为 False 时抛出 <code>HTTPException(403, "当前账号没有执行此操作的权限")</code>。只有 <code>role:manage</code> 的账号 <code>has_permission(..., USER_MANAGE)</code> → <b>False</b>（权限代码不含 <code>user:manage</code>），<code>require_permission</code> 会返回 403。星号参数把传入的一个或多个允许权限收进 <code>allowed_codes</code>，任一命中即通过。本项目 <code>app/rbac.py</code> 同名函数实现相同规则。</div></div>
+
+<div class="q"><span class="src">课件 · 后端源码 创建用户</span><div class="qt">19. 创建用户时随机盐在哪里生成？盐和摘要写入了哪一列？</div>
+<div class="qa">课件：<code>salt = secrets.token_bytes(16)</code>；<code>hash_password(password, salt)</code> 返回「盐:哈希摘要」，一起写入 <code>password_hash</code> 列；登录时 <code>split(":", 1)[0]</code> 取出盐重算。本项目 <code>security.hash_password</code> 用 <code>secrets.token_hex(16)</code> 生成盐、<code>hashlib.scrypt(..., salt=bytes.fromhex(salt), n=16384, r=8, p=1)</code> 算摘要，返回 <code>f'{salt}:{digest}'</code> 写入 <code>users.password_hash</code>。</div></div>
+
+<div class="q"><span class="src">课件 · 后端源码 保存用户角色</span><div class="qt">20. 保存用户角色时选了两个角色，rows 里有几条数据？失败会怎样？</div>
+<div class="qa">每个选中的 <code>role_id</code> 一条 <code>(user_id, role_id)</code>，两个角色就是 <b>2 条</b>。保存是“覆盖”：先删旧关系再插入新关系，同一个事务里失败会回滚、保留原来的角色分配。本项目相应错误：包含不存在的角色 → 422「包含不存在的角色」；新角色带来的赛事管理权限与本人已报名比赛冲突 → 409「该用户已报名「…」，不能再授予本场管理角色「…」」；操作人需要 <code>role:manage</code>。</div></div>
+
+<div class="q"><span class="src">课件 · 后端源码 从角色查询赛事权限</span><div class="qt">21. 小A用 lin 登录后，系统怎么知道他能管理新生赛？他请求校赛名单会怎样？</div>
+<div class="qa">登录会话（本项目为 JWT 里的 <code>sub</code>）能定位到 <code>user_id</code>；赛事列表 <code>GET /api/contests</code> 对每场比赛算 <code>can_manage = has_competition_permission(db, c.id, user.id)</code>：拥有 <code>contest:manage</code>（管理员）或 <code>competition:manage:&lt;新生赛id&gt;</code>（小A的「新生赛裁判」角色）即为 true；前端据此显示「本场管理员」标签和「本场名单」Tab。请求校赛名单 <code>GET /api/contests/{校赛id}/participants</code> 时 <code>require_competition_permission</code> 不通过 → 403「当前账号没有本场赛事的管理权限」。</div></div>
+
+<div class="q"><span class="src">课件 · 后端源码 报名参赛</span><div class="qt">22. 小A报名校赛，什么情况会冲突？重复报名会怎样？</div>
+<div class="qa">报名接口先检查本场管理权限：若报名者有本场管理权限 → 409「本场赛事的管理人员不能报名参赛」（小A是新生赛裁判、报校赛不冲突 → 201 成功）。本项目报名写入 <code>competition_registrations</code> 表（联合主键 competition_id + user_id），重复报名 → 409「你已经报名这场比赛」；开赛后报名 → 409「报名已截止」。</div></div>
+
+<div class="q"><span class="src">课件 · 后端源码 进入参赛区</span><div class="qt">23. 进入参赛区需要什么条件？小A进新生赛参赛区会怎样？</div>
+<div class="qa">需要已报名本场。<code>GET /api/contests/{id}/play</code> 检查当前用户在本场是否已有队伍/报名记录：有 → <code>{code:0, message:"可以进入参赛区", data:{contest_id}}</code>；没有 → 403「只有已报名的本场选手可以进入参赛区」。小A报名了校赛 → 可进校赛参赛区；没报名新生赛 → 新生赛 403。</div></div>
+
+<div class="q"><span class="src">课件 · 后端源码 保存用户角色</span><div class="qt">24. 为什么保存用户角色要“先删旧关系再插新关系”并放在事务里？</div>
+<div class="qa">接口语义是<b>覆盖保存</b>（本次勾选什么就是什么，不是追加），所以先 <code>DELETE</code> 该用户的全局角色关系再按 <code>role_ids</code> 插入。删除、插入和冲突检查在同一个数据库事务里完成，中途报错回滚，不会留下「删了一半」的状态。本项目用 SQLAlchemy session：<code>db.execute(delete(UserRole)...)</code> → <code>db.add(UserRole(...))</code> → <code>db.commit()</code>。</div></div>
+
+<div class="q"><span class="src">课件 · 后端源码 保存用户角色</span><div class="qt">25. 为什么初始管理员 admin 的角色固定？</div>
+<div class="qa">防止误操作把唯一的管理员账号权限清空/改坏导致没人能管理系统。<code>PUT /api/users/{id}/roles</code> 对 <code>username == 'admin'</code> 返回 409「初始管理员的角色固定」；<code>PUT /api/roles/{id}/permissions</code> 对 <code>code == 'admin'</code> 的角色返回 409「管理员角色的权限固定」。</div></div>
+
+<div class="q"><span class="src">课件 · 后端源码 创建用户</span><div class="qt">26. 创建用户接口怎么防重名？</div>
+<div class="qa">本项目先查 <code>users.username</code> 是否已存在，存在则返回 HTTP 200 + <code>{"code":1001,"message":"用户名已存在","data":null}</code>；数据库层用户名唯一约束兜底。课件示例是 <code>INSERT ... ON CONFLICT (username) DO NOTHING</code>，<code>rowcount == 0</code> 时返回业务码 1001——两者目标一致。</div></div>
+
+<div class="q"><span class="src">课件 · 用户管理 / REST API</span><div class="qt">27. GET /api/users 返回哪些字段？为什么不能返回密码哈希？</div>
+<div class="qa">成功响应 <code>{code:0, message:"获取成功", data:[…]}</code>，每条：<code>id、username、status（active/ban）、roles:[{id,code,name}]、role_ids:[…]</code>，按 <code>id</code> 升序；<code>?q=</code> 按用户名包含搜索。不返回 <code>password_hash</code>：密码哈希属于敏感信息，前端展示/分配角色也用不到；最小必要原则，泄露风险更低。所有响应都只通过 <code>user_repr()</code> 组装这些字段。</div></div>
+
+<div class="q"><span class="src">课件 · 为什么要分前端和后端</span><div class="qt">28. 前端只隐藏按钮够不够？</div>
+<div class="qa">不够。前端按权限隐藏「后台」入口只是体验层；任何人绕过页面直接发请求都必须被后端拒绝。本项目每个接口都校验：<code>current_user</code>（401）+ <code>require_permission</code> / <code>require_competition_permission</code>（403）。测试 <code>test_user_manage_requires_permission</code>、<code>test_normal_user_cannot_reset_others_password</code>、<code>test_participants_need_management_permission</code> 专门验证普通用户越权返回 403。</div></div>
+
+<h3>C. Git 与码上教学（课件 18–33）</h3>
+
+<div class="q"><span class="src">课件 · 用 README 练习暂存和提交</span><div class="qt">29. git add 暂存后又改了一行，第一次提交会包含启动说明吗？</div>
+<div class="qa"><b>不会。</b>第一次 <code>git commit</code> 只把当时<b>暂存区</b>的内容写进仓库（只有标题一行），工作区新加的启动说明还在 <code>Changes not staged for commit</code>。用 <code>git show HEAD:README.md</code> 可以确认提交里只有标题；需要再 <code>git add README.md</code> 并提交一次，第二行才会进入仓库，<code>git log --oneline</code> 能看到两次提交。</div></div>
+
+<div class="q"><span class="src">课件 · 用 README 练习暂存和提交</span><div class="qt">30. 第一次提交提示 Author identity unknown 怎么办？</div>
+<div class="qa">Git 不知道提交人是谁，先配置姓名和邮箱再重试：<code>git config user.name "小A"</code>、<code>git config user.email "lin@example.com"</code>。</div></div>
+
+<div class="q"><span class="src">课件 · 约定式提交</span><div class="qt">31. Conventional Commits 首行怎么读？修复登录问题该用什么？</div>
+<div class="qa">首行格式 <code>type(scope): description</code>。例如 <code>docs(readme): 补充启动说明</code>：<code>docs</code> 表示改文档，<code>readme</code> 是范围，冒号后写做了什么；新增功能用 <code>feat</code>，修复缺陷用 <code>fix</code>；<code>scope</code> 可省略（如 <code>docs: 补充启动说明</code>）。修复登录报错可写 <code>fix(login): 修复登录报错</code>；新增用户管理可写 <code>feat(users): 新增用户管理</code>。本项目的提交记录也采用了这套写法（如 <code>feat(auth): 注册后不再自动登录…</code>）。</div></div>
+
+<div class="q"><span class="src">课件 · 推送和拉取提交 / 合并分支</span><div class="qt">32. git pull --ff-only 是什么？合并分支怎么合？</div>
+<div class="qa"><code>--ff-only</code> 只允许本地分支沿着已有提交「快进」更新；如果本地和远端各有不同的新提交（分叉），Git 会停下来让你先处理（先整合再推送），避免产生意外的合并提交。合并分支：切到接收改动的分支（如 <code>main</code>），执行 <code>git merge users --no-edit</code>，生成合并提交把两边的提交汇合，随后推送。小A的 <code>users</code> 分支经组员检查后再合并到 <code>main</code>。</div></div>
+
+<div class="q"><span class="src">课件 · 合并分支 讲解备注</span><div class="qt">33. 合并时终端出现 CONFLICT 怎么办？</div>
+<div class="qa">先用 <code>git status</code> 找到冲突文件 → 和组员确认要保留的内容，编辑并保存 → <code>git add</code> 暂存解决后的文件 → <code>git commit</code> 完成合并。</div></div>
+
+<div class="q"><span class="src">课件 · 码上教学（27–33）</span><div class="qt">34. 第 15 周考核怎么在码上教学提交？在哪里看要求和反馈？</div>
+<div class="qa">用老师发的个人账号登录码上教学（右上角「个人中心」可改密码）；在「任务」里找到本周任务，记下提交要求、截止时间和 <b>Tag 前缀</b>（课件示例 <code>ops-</code>）；在项目目录给现场演示的版本打 Tag，例如 <code>git tag ops-v1</code>，再 <code>git push origin ops-v1</code>，终端显示 <code>* [new tag] ops-v1 -&gt; ops-v1</code> 就提交成功；组仓库 Git 地址在仓库详情复制（首次 <code>git clone</code> 用，Git 要求登录时输入码上教学账号和当前密码，<code>git remote -v</code> 可确认 origin）；老师反馈在仓库的「Issues」里按本组仓库名搜索查看。</div></div>
+
+<!-- ============================================================ -->
+<h2>九、明天现场演示流程与启动命令</h2>
+
+<h3>9.1 启动步骤</h3>
+<pre><code># ① 启动后端（在 Cyberrange/backend 目录；Windows 用仓库根目录的 .venv）
+export SESSION_KEY="$(openssl rand -hex 32)"      # 固定一个长随机串，seed 之后不要改
+export DATABASE_URL="sqlite:///cyber.db"
+python -m app.seed                                 # 幂等初始化：权限、admin、新生赛、校赛
+python -m uvicorn app.server:factory --factory --host 127.0.0.1 --port 8000
+
+# Windows（PowerShell）对应写法：
+#   $env:SESSION_KEY="..."; $env:DATABASE_URL="sqlite:///cyber.db"
+#   ..\\.venv\\Scripts\\python.exe -m app.seed
+#   ..\\.venv\\Scripts\\python.exe -m uvicorn app.server:factory --factory --host 127.0.0.1 --port 8000
+
+# ② 启动前端（另一个终端，在 Cyberrange 目录）
+npm run dev                                        # http://127.0.0.1:5173
+
+# ③ 启动后自测
+curl http://127.0.0.1:8000/api/health              # {"status":"ok"}
+# 浏览器打开 http://127.0.0.1:8000/docs 可看接口文档
+
+# ④ 测试命令（答辩可展示）
+python -m pytest backend/tests -q                  # 38 passed
+npm test &amp;&amp; npm run build                          # 2 passed；tsc + vite build 通过</code></pre>
+
+<h3>9.2 课件「下周现场演示哪些操作」→ 本项目对应操作</h3>
+<table>
+  <thead><tr><th style="width:26%">现场怎么操作（课件）</th><th style="width:38%">本项目怎么做</th><th>怎么确认做对了 / 讲什么</th></tr></thead>
+  <tbody>
+    <tr><td>从首页进入登录页，先试一次错密码，再用管理员账号登录</td><td><code>admin / admin12345</code> 登录；先故意输错密码</td><td>错密码提示「账号或密码有误，或账号已停用」（<code>POST /api/auth/login</code> 401）；登录后右上角显示 <code>admin（管理员）</code>，下拉有「退出登录」；<code>GET /api/auth/me</code> 返回 permissions</td></tr>
+    <tr><td>在「用户管理」创建 <code>lin</code> 和 <code>office-demo</code></td><td>后台 → 用户管理 → 新建用户（<code>POST /api/users</code>，初始密码如 <code>password123</code>）</td><td>两个账号出现在列表（<code>GET /api/users</code>），能用各自初始密码登录；可顺手用同名再建一次演示 <code>code:1001</code></td></tr>
+    <tr><td>新建「账号管理员」角色，勾选「管理用户」，分给 <code>office-demo</code></td><td>后台 → 角色管理 → 新建角色「账号管理员」，勾选「管理用户 (user:manage)」；用户管理 → 对 office-demo「分配角色」勾选该角色保存</td><td>用 <code>office-demo</code> 登录能进后台、能新建用户（<code>user:manage</code>）；角色管理页只读/不能操作（没有 <code>role:manage</code>）；这验证「全平台权限」</td></tr>
+    <tr><td>新建「新生赛裁判」，勾选本场管理权限，再把角色分给小A</td><td>角色管理 → 新建角色「新生赛裁判」，勾选「管理赛事 · 新生赛」（<code>competition:manage:&lt;新生赛id&gt;</code>）→ 分给 <code>lin</code>；小A登录后去校赛报名</td><td>用 <code>lin</code> 登录：新生赛卡片显示「本场管理员」、进入后可见「本场名单」Tab（<code>GET .../participants</code> 成功）；校赛没有管理标识、请求校赛名单 403；在校赛点「报名」成功并可「进入参赛区」（<code>POST .../register</code> → <code>GET .../play</code>）；尝试报名新生赛会 409「本场赛事的管理人员不能报名参赛」</td></tr>
+    <tr><td>停用小A的账号，再启用并重置密码</td><td>管理员 → 用户管理 → 对 lin 点「停用」（<code>PATCH /api/users/{id}/status</code> <code>ban</code>）；退出后用 lin 原密码登录验证失败；再「启用」→「重置密码」（如 <code>newpass123</code>）</td><td>停用后用正确密码也登不上（提示相同）；启用并重置后旧密码 401、新密码能登录（<code>POST /api/users/{id}/reset-password</code>）</td></tr>
+  </tbody>
+</table>
+
+<h3>9.3 补充：README 的 12 步演示清单（对应课件与答辩）</h3>
+<ol>
+  <li>打开首页 → 登录页；错误密码提示「账号或密码有误，或账号已停用」；再用 <code>admin / admin12345</code> 登录 → 右上角显示 <code>admin（管理员）</code>，可退出。<span class="small">（认证：<code>POST /api/auth/login</code>、<code>GET /api/auth/me</code>、<code>POST /api/auth/logout</code>）</span></li>
+  <li>登录后顶部导航有「赛事 / 后台」；只有有管理权限的账号才能看到「后台」。<span class="small">（前端按 <code>me.permissions</code> 显示；后端仍逐接口校验）</span></li>
+  <li>后台 → 用户管理 → 新建 <code>lin</code>、<code>office-demo</code>（初始密码如 <code>password123</code>）。</li>
+  <li>后台 → 角色管理 → 新建角色「账号管理员」（勾选「管理用户 <code>user:manage</code>」）；新建角色「新生赛裁判」（勾选「管理赛事 · 新生赛 <code>competition:manage:&lt;新生赛id&gt;</code>」）。</li>
+  <li>用户管理 → 对 office-demo「分配角色」→ 勾选「账号管理员」保存；对 lin「分配角色」→ 勾选「新生赛裁判」保存。<span class="small">（<code>PUT /api/users/{id}/roles</code>，需要 <code>role:manage</code>）</span></li>
+  <li>退出 → 用 <code>office-demo</code> 登录 → 能打开后台并新建用户；角色管理页只读（没有「管理角色」权限）。</li>
+  <li>退出 → 用 <code>lin</code> 登录 → 赛事列表中新生赛显示「本场管理员」→ 进入后可见「本场名单」Tab；尝试报名本场 → 409「本场赛事的管理人员不能报名参赛」。</li>
+  <li><code>lin</code> 进入校赛 → 报名与参赛区 → 点「报名参赛」→ 出现「进入参赛区」→ 点击进入参赛区。</li>
+  <li>退出 → <code>admin</code> 登录 → 用户管理 → 停用 <code>lin</code> → 退出 → 用 <code>lin</code> 原密码登录 → 提示「账号或密码有误，或账号已停用」。</li>
+  <li><code>admin</code> 登录 → 用户管理 → 启用 <code>lin</code> → 重置密码（如 <code>newpass123</code>）→ 退出 → <code>lin / newpass123</code> 登录成功。</li>
+  <li>忘记密码：登录页提示「联系管理员」，由管理员在后台「用户管理」中重置；不提供自助重置。</li>
+  <li>注册：登录页点「创建账号」自行注册新账号，注册后用新账号登录。</li>
+</ol>
+<div class="box amber">
+  <b>演示提醒：</b>每次演示前确认后端已启动（<code>/api/health</code>）、前端 <code>npm run dev</code> 正常且端口是 <code>127.0.0.1:5173</code>（Vite 代理固定指向 <code>127.0.0.1:8000</code>）；准备一个干净浏览器或无痕窗口，避免旧 Cookie 影响登录演示。如果现场报 401，就先退出或清 Cookie 重新登录。
+</div>
+
+<!-- ============================================================ -->
+<h2>十、答辩可能追问与回答要点</h2>
+
+<div class="q"><div class="qt">Q1：前端和后端具体是怎么连起来的？如果面试官只让你用一句话说？</div>
+<div class="qa">前端所有请求都走 <code>src/api.ts</code> 的 <code>api()</code>，用 <code>fetch('/api' + path, {credentials:'include'})</code> 发 HTTP + JSON；开发时 Vite 把 <code>/api</code> 代理到 <code>127.0.0.1:8000</code>，上线时 nginx 反代同样的路径到 FastAPI；后端按「方法 + 路径」匹配路由，<code>Depends(current_user)</code> 从 Cookie/token 认出用户，权限检查后用 SQLAlchemy 读写 SQLite，返回统一的 <code>{code,message,data}</code> JSON。</div></div>
+
+<div class="q"><div class="qt">Q2：为什么重名返回 HTTP 200 而不是 4xx？</div>
+<div class="qa">这是课件的业务码约定：HTTP 200 表示「服务器正常处理了请求」，业务结果由响应体 <code>code</code> 区分（<code>0</code> 成功、<code>1001</code> 用户名已存在）；前端拿到 200 后判断 <code>r.code === 1001</code> 提示重名并保留表单。权限/参数这类请求级错误才用 HTTP 401/403/422。</div></div>
+
+<div class="q"><div class="qt">Q3：为什么用 Cookie + JWT，而不是 localStorage？</div>
+<div class="qa">Cookie 设为 <code>httpOnly</code>（+ <code>SameSite=Lax</code>），页面 JS 读不到，降低 XSS 偷凭证风险；浏览器同源（经代理）自动携带，前端只要 <code>credentials: 'include'</code>；JWT 自带签名和 8 小时过期（<code>exp</code>），后端不用贴会话表；同时兼容 <code>Authorization: Bearer</code> 方便接口工具。取舍：无状态 JWT 不能即时吊销（退出靠删 Cookie + 等过期）；README 已注明 Cookie 未设 <code>Secure</code>，HTTPS 部署时需要补上。</div></div>
+
+<div class="q"><div class="qt">Q4：前后端代码和课件里的示例有什么不一样？</div>
+<div class="qa">课件用的是教学示例代码（原生 <code>sqlite3</code> SQL、<code>/api/competitions</code>、<code>competition_registrations</code> 表、<code>start_session</code> 会话）；本项目用工程化实现：<b>SQLAlchemy ORM + FastAPI 路由 + JWT Cookie</b>，路径是 <code>/api/contests</code>，报名用 <code>competition_registrations</code> 表（联合主键）。但权限模型（<code>has_* / require_*</code>、全平台 <code>user:manage/role:manage/contest:manage</code> + 赛事级 <code>competition:manage:&lt;id&gt;</code>）和业务规则（初始 admin 固定、本场管理员不能报名本场、已报名不能再授本场管理角色、重名业务码 1001、登录失败统一提示）与课件完全一致。</div></div>
+
+<div class="q"><div class="qt">Q5：怎么证明功能是对的？</div>
+<div class="qa">后端 pytest <b>38 项</b>全部通过（覆盖认证/注册不自动登录、登录停用、用户管理 403、重名 1001、角色权限、赛事报名与 409 冲突、本场名单权限、security token 过期等）；前端 Vitest 2 项通过；<code>npm run build</code>（<code>tsc --noEmit</code> + <code>vite build</code>）通过；另外按 12 步演示清单在浏览器逐条验证过（见第九节）。测试用 <code>tmp_path</code> 里的独立 SQLite 文件，不污染正式数据。</div></div>
+
+<div class="q"><div class="qt">Q6：两个请求同时报名同一场比赛会怎样？</div>
+<div class="qa">本项目在同一个 SQLAlchemy 事务中「检查 + 写入」：先查 <code>competition_registrations</code> 是否已有报名记录，再写入并 <code>commit</code>；SQLite 写事务是串行的，第二个请求会看到已有报名而返回 409「你已经报名这场比赛」。同时表上还有 (competition_id, user_id) 联合主键作为数据库层兜底。</div></div>
+
+<div class="q"><div class="qt">Q7：密码怎么保存？会不会有明文？</div>
+<div class="qa">从不存明文：<code>hash_password</code> 生成 16 字节随机盐，用 <code>scrypt(n=16384, r=8, p=1)</code> 算摘要，存成 <code>盐:摘要</code> 的十六进制字符串在 <code>users.password_hash</code>；验证时取回盐重算并用 <code>hmac.compare_digest</code> 比较（防时序攻击）；查不到账号或哈希为空时也补做一次哈希，拉平处理耗时。接口响应从不返回密码哈希。</div></div>
+
+<div class="q"><div class="qt">Q8：如果前端同事要单独连我的后端，怎么办？</div>
+<div class="qa">① 同仓库开发：他直接用现有的 <code>vite.config.ts</code> 代理，运行 <code>npm run dev</code> 即可；② 不同机器：后端用 <code>--host 0.0.0.0</code> 暴露到局域网，前端改代理目标为你的 IP（或配置 base URL + CORS 允许来源并 <code>credentials: 'include'</code>）；③ 把 <code>docs/接口交接-GET-users.md</code> 发给他，或让他看 <code>/docs</code>。生产环境则用 nginx 同源部署最简单。</div></div>
+
+<div class="q"><div class="qt">Q9：为什么数据库用 SQLite？</div>
+<div class="qa">课程项目轻量、零配置，数据就是一个文件 <code>backend/cyber.db</code>，方便本地演示和交作业；ORM 抽象了数据库差异，如果换成 MySQL/PostgreSQL，只需改 <code>DATABASE_URL</code> 和驱动。初始化用 <code>python -m app.seed</code>（幂等，可重复运行重建权限/演示数据）。</div></div>
+
+<div class="q"><div class="qt">Q10：哪些地方还能改进？</div>
+<div class="qa">README 已列已知限制：Cookie 在 HTTPS 部署时应加 <code>Secure</code>；忘记密码不提供自助重置（产品取舍）。另外可改进：JWT 即时吊销（会话版本/黑名单）、登录限速、分页接口等。</div></div>
+
+<!-- ============================================================ -->
+<h2>附录 A：关键文件地图</h2>
+<table>
+  <thead><tr><th style="width:34%">文件</th><th>作用（答辩时能快速指出来）</th></tr></thead>
+  <tbody>
+    <tr><td><code>frontend? → src/api.ts</code></td><td>前端唯一请求出口：<code>api()</code> 加 <code>/api</code> 前缀、带 Cookie、统一解析错误</td></tr>
+    <tr><td><code>src/App.tsx</code> / <code>auth-context.ts</code></td><td>应用外壳：启动拉 <code>/api/auth/me</code> 决定是否登录；路由与顶部导航、后台入口显示条件、退出登录</td></tr>
+    <tr><td><code>src/auth.tsx</code></td><td>登录 / 注册表单（<code>POST /api/auth/login</code>、<code>POST /api/auth/register</code>）；忘记密码提示</td></tr>
+    <tr><td><code>src/pages/Admin.tsx</code></td><td>后台两个 Tab：用户管理（列表/搜索/新建/停用启用/重置密码/分配角色）+ 角色管理（权限列表/角色列表/新建角色）</td></tr>
+    <tr><td><code>src/pages/ContestList.tsx</code>、<code>Contest.tsx</code></td><td>赛事列表、赛事详情（报名与参赛区 / 本场名单）</td></tr>
+    <tr><td><code>vite.config.ts</code></td><td>开发代理：<code>/api → http://127.0.0.1:8000</code></td></tr>
+    <tr><td><code>backend/app/main.py</code></td><td><code>create_app()</code> 工厂：建库表、统一异常处理器、调用各模块 <code>install()</code> 挂路由</td></tr>
+    <tr><td><code>backend/app/server.py</code></td><td>uvicorn 入口：<code>factory()</code> 读取 <code>DATABASE_URL</code>、<code>SESSION_KEY</code> 环境变量调 <code>create_app</code></td></tr>
+    <tr><td><code>backend/app/deps.py</code></td><td><code>current_user</code>：Cookie / Bearer → JWT 解码 → 查用户（401 处理）</td></tr>
+    <tr><td><code>backend/app/security.py</code></td><td>密码哈希 <code>scrypt</code> + 随机盐、<code>verify_password</code>、JWT 签发/校验 <code>create_token / decode_token</code></td></tr>
+    <tr><td><code>backend/app/auth.py</code></td><td>注册、登录（别名 <code>/api/login</code>）、<code>/api/auth/me</code>、登出（别名 <code>/api/logout</code>）</td></tr>
+    <tr><td><code>backend/app/rbac.py</code></td><td>权限：<code>user:manage / role:manage / contest:manage</code> 与赛事级 <code>competition:manage:&lt;id&gt;</code>；<code>has_* / require_*</code> 系列函数</td></tr>
+    <tr><td><code>backend/app/users.py</code></td><td>用户管理接口 + <code>user_repr()</code>（组装 id/username/status/roles/role_ids）</td></tr>
+    <tr><td><code>backend/app/roles.py</code></td><td>权限列表 <code>/api/permissions</code>、角色列表/新建 <code>/api/roles</code></td></tr>
+    <tr><td><code>backend/app/contests.py</code></td><td>赛事列表/详情、报名、参赛区、本场名单</td></tr>
+    <tr><td><code>backend/app/models.py</code>、<code>db.py</code>、<code>seed.py</code></td><td>7 张表 ORM 模型；数据库引擎；幂等初始化（权限/角色/admin/新生赛/校赛）</td></tr>
+    <tr><td><code>backend/tests/</code>、<code>src/format.test.ts</code></td><td>后端 pytest 38 项、前端 Vitest 2 项</td></tr>
+    <tr><td><code>docs/接口交接-GET-users.md</code>、<code>docs/API文档.md</code></td><td>用户列表接口交接说明（示例响应/错误码/curl）；项目接口总表</td></tr>
+    <tr><td><code>deploy/cyber-range.service</code>、<code>deploy/start.sh</code>、<code>dist/</code></td><td>systemd 服务、启动脚本、前端构建产物</td></tr>
+  </tbody>
+</table>
+
+<h2>附录 B：接口速查表（按用途归类）</h2>
+<table>
+  <thead><tr><th style="width:9%">分组</th><th style="width:34%">接口</th><th style="width:14%">权限</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>认证</td><td><code>POST /api/auth/register</code></td><td>公开</td><td>注册新账号（201）；重名 409；注册后不自动登录，回登录页</td></tr>
+    <tr><td>认证</td><td><code>POST /api/auth/login</code>（别名 <code>/api/login</code>）</td><td>公开</td><td>登录；设置 httpOnly Cookie <code>cyber_token</code> 并返回 <code>{username, role, token}</code>；失败 401</td></tr>
+    <tr><td>认证</td><td><code>GET /api/auth/me</code></td><td>登录</td><td>当前用户 <code>{id, username, role, permissions}</code></td></tr>
+    <tr><td>认证</td><td><code>POST /api/auth/logout</code>（别名 <code>/api/logout</code>）</td><td>登录</td><td>清除 Cookie（204）</td></tr>
+    <tr><td>用户</td><td><code>GET /api/users?q=</code></td><td><code>user:manage</code></td><td>用户列表/按用户名搜索；<code>{code:0,message:"获取成功",data:[{id,username,status,roles,role_ids}]}</code></td></tr>
+    <tr><td>用户</td><td><code>POST /api/users</code></td><td><code>user:manage</code></td><td>创建用户；重名 HTTP 200 + <code>code:1001</code></td></tr>
+    <tr><td>用户</td><td><code>PATCH /api/users/{id}/status</code></td><td><code>user:manage</code></td><td>停用/启用（<code>{status:"active"|"ban"}</code>；不能停用自己 409）</td></tr>
+    <tr><td>用户</td><td><code>POST /api/users/{id}/reset-password</code></td><td><code>user:manage</code></td><td>重置密码（<code>{password}</code>，8–128 位）</td></tr>
+    <tr><td>角色</td><td><code>PUT /api/users/{id}/roles</code></td><td><code>role:manage</code></td><td>分配角色（覆盖保存；admin 固定 409；与报名冲突 409；角色不存在 422）</td></tr>
+    <tr><td>角色</td><td><code>GET /api/permissions</code>、<code>GET /api/roles</code></td><td>登录</td><td>权限列表（含全平台 + 各比赛管理权限）、角色列表</td></tr>
+    <tr><td>角色</td><td><code>POST /api/roles</code></td><td><code>role:manage</code></td><td>新建角色（勾选权限）</td></tr>
+    <tr><td>赛事</td><td><code>GET /api/contests</code>、<code>GET /api/contests/{id}</code></td><td>登录</td><td>赛事列表/详情，含 <code>can_manage</code> 标记（前端据此显示「本场管理员/本场名单」）</td></tr>
+    <tr><td>赛事</td><td><code>POST /api/contests/{id}/register</code></td><td>登录</td><td>报名（写入 competition_registrations；本场管理员不能报名 409；重复报名 409）</td></tr>
+    <tr><td>赛事</td><td><code>GET .../participation</code>、<code>GET .../play</code></td><td>登录 / 已报名</td><td>我的报名状态；进入参赛区（未报名 403）</td></tr>
+    <tr><td>赛事</td><td><code>GET .../participants</code></td><td><code>competition:manage:&lt;id&gt;</code> 或 <code>contest:manage</code></td><td>本场名单 <code>{code:0,message,data:[{id,username}]}</code></td></tr>
+    <tr><td>其他</td><td><code>GET /api/health</code></td><td>公开</td><td>健康检查 <code>{"status":"ok"}</code></td></tr>
+  </tbody>
+</table>
+
+<footer>
+  Cyber Range 答辩讲稿 · 依据第 14 周课件与项目实际代码整理（2026-12-16） · 项目测试：后端 pytest 38 passed，前端 Vitest 2 passed · 本文档与 PDF 仅用于答辩复习
+</footer>
+
+</body>
+</html>
+

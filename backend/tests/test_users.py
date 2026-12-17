@@ -85,44 +85,7 @@ def test_normal_user_cannot_reset_others_password(admin_client, client):
     assert r.status_code == 403
 
 
-def test_admin_delete_user(admin_client):
-    admin_client.post('/api/users', json={'username': 'todelete', 'password': 'password123'})
-    uid = next(u['id'] for u in admin_client.get('/api/users').json()['data'] if u['username'] == 'todelete')
-
-    r = admin_client.delete(f'/api/users/{uid}')
-    assert r.status_code == 200
-    assert r.json()['code'] == 0
-    assert r.json()['message'] == '用户已删除'
-
-    names = [u['username'] for u in admin_client.get('/api/users').json()['data']]
-    assert 'todelete' not in names
-    assert admin_client.delete(f'/api/users/{uid}').status_code == 404
-
-
-def test_cannot_delete_self_or_builtin_admin(admin_client):
+def test_cannot_ban_self(admin_client):
     me = admin_client.get('/api/auth/me').json()
-    assert admin_client.delete(f"/api/users/{me['id']}").status_code == 409
-
-    admin = next(u for u in admin_client.get('/api/users').json()['data'] if u['username'] == 'admin')
-    assert admin_client.delete(f"/api/users/{admin['id']}").status_code == 409
-
-
-def test_normal_user_cannot_delete_users(admin_client, client):
-    _register(client, 'player4')
-    assert client.delete('/api/users/1').status_code == 403
-
-
-def test_delete_user_cleans_team_registration(admin_client, client, make_contest):
-    cid = make_contest()['id']
-    _register(client, 'killme')
-    assert client.post(f'/api/contests/{cid}/register').status_code == 201
-
-    uid = next(u['id'] for u in admin_client.get('/api/users').json()['data'] if u['username'] == 'killme')
-    assert admin_client.delete(f'/api/users/{uid}').status_code == 200
-
-    # 报名记录（队伍/成员）一起清掉：本场名单不再出现该用户
-    data = admin_client.get(f'/api/contests/{cid}/participants').json()['data']
-    assert [p['username'] for p in data if p['username'] == 'killme'] == []
-
-    # 列表里也查不到该用户
-    assert admin_client.get('/api/users', params={'q': 'killme'}).json()['data'] == []
+    r = admin_client.patch(f"/api/users/{me['id']}/status", json={'status': 'ban'})
+    assert r.status_code == 409

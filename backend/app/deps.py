@@ -1,11 +1,11 @@
-from fastapi import Depends, HTTPException, Request
+from fastapi import HTTPException, Request
 from sqlalchemy import select
 
-from app.models import Role, User, UserRole
+from app.models import User
 from app.security import decode_token
 
 
-def current_user(request: Request) -> User:
+def current_user(request: Request) -> User:  # 从 Cookie 或 Bearer 取 JWT 并查出当前用户，失效/停用抛 401
     token = request.cookies.get('cyber_token', '')
     if not token:
         auth_header = request.headers.get('Authorization', '')
@@ -20,22 +20,3 @@ def current_user(request: Request) -> User:
         if not user or user.status == 'ban':
             raise HTTPException(401, '账号不可用')
         return user
-
-
-def require_role(*roles: str):
-    def dependency(request: Request, user: User = Depends(current_user)) -> User:
-        sessions = request.app.state.sessions
-        with sessions() as db:
-            found = db.scalar(
-                select(UserRole.user_id)
-                .join(Role, Role.id == UserRole.role_id)
-                .where(
-                    UserRole.user_id == user.id,
-                    UserRole.competition_id == 0,
-                    Role.code.in_(roles),
-                )
-            )
-            if not found:
-                raise HTTPException(403, '无权限')
-        return user
-    return dependency

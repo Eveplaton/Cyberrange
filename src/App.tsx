@@ -5,7 +5,7 @@ import {
 } from 'antd'
 import type { MenuProps } from 'antd'
 import {
-  ControlOutlined, LogoutOutlined, MoonOutlined, SunOutlined, TrophyOutlined, UserOutlined,
+  ControlOutlined, LogoutOutlined, TrophyOutlined, UserOutlined,
 } from '@ant-design/icons'
 import { api } from './api'
 import { AuthContext, Me, useAuth } from './auth-context'
@@ -14,15 +14,11 @@ import Admin from './pages/Admin'
 import ContestList from './pages/ContestList'
 import Contest from './pages/Contest'
 
-type Theme = 'dark' | 'light'
-
-function roleLabel(role?: string) {
-  if (role === 'admin') return '管理员'
-  if (role === 'operator') return '运维'
-  return '选手'
+function roleLabel(role?: string) {  // 角色代码 → 中文显示名
+  return role === 'admin' ? '管理员' : '选手'
 }
 
-function Header({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void }) {
+function Header() {  // 顶部导航：赛事/后台入口、账号下拉退出
   const { me, logout } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
@@ -74,38 +70,16 @@ function Header({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => v
             <Button type="text" icon={<UserOutlined />}>{me.username}</Button>
           </Dropdown>
         )}
-        <Button
-          onClick={onToggleTheme}
-          icon={theme === 'light' ? <SunOutlined /> : <MoonOutlined />}
-          aria-label="切换主题"
-          title="切换主题"
-        />
       </Space>
     </Layout.Header>
   )
 }
 
-export default function App() {
+export default function App() {  // 应用根组件：启动拉 /auth/me 判登录态，配置路由与主题
   const [me, setMe] = useState<Me | null>(null)
   const [loading, setLoading] = useState(true)
-  const [theme, setTheme] = useState<Theme>(() => {
-    try {
-      return localStorage.getItem('cyber_theme') === 'light' ? 'light' : 'dark'
-    } catch {
-      return 'dark'
-    }
-  })
 
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme)
-    try {
-      localStorage.setItem('cyber_theme', theme)
-    } catch {
-      /* ignore */
-    }
-  }, [theme])
-
-  async function refresh() {
+  async function refresh() {  // 启动时获取当前用户；401 视为未登录
     try {
       setMe(await api<Me>('/auth/me'))
     } catch {
@@ -114,7 +88,7 @@ export default function App() {
       setLoading(false)
     }
   }
-  async function logout() {
+  async function logout() {  // 退出登录：通知后端清 Cookie 并清空登录态
     try { await api('/auth/logout', 'POST') } catch { /* ignore */ }
     setMe(null)
   }
@@ -122,27 +96,21 @@ export default function App() {
   useEffect(() => { refresh() }, [])
 
   const themeConfig = {
-    algorithm: theme === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+    algorithm: antdTheme.darkAlgorithm,
     token: {
-      colorPrimary: theme === 'dark' ? '#00e88f' : '#0b7a4b',
+      colorPrimary: '#00e88f',
       borderRadius: 8,
       fontFamily: "'Inter', 'Microsoft YaHei', system-ui, sans-serif",
-      ...(theme === 'dark'
-        ? {
-            colorBgBase: '#050805',
-            colorBgLayout: '#050805',
-            colorBgContainer: '#0d1a12',
-            colorBgElevated: '#101f16',
-            colorBorder: '#123b2a',
-            colorBorderSecondary: '#123b2a',
-            colorText: '#d1f7e5',
-            colorTextSecondary: '#9bc4ac',
-            colorTextTertiary: '#5c7a68',
-            colorLink: '#00e88f',
-          }
-        : {
-            colorBgLayout: '#f3f7f4',
-          }),
+      colorBgBase: '#050805',
+      colorBgLayout: '#050805',
+      colorBgContainer: '#0d1a12',
+      colorBgElevated: '#101f16',
+      colorBorder: '#123b2a',
+      colorBorderSecondary: '#123b2a',
+      colorText: '#d1f7e5',
+      colorTextSecondary: '#9bc4ac',
+      colorTextTertiary: '#5c7a68',
+      colorLink: '#00e88f',
     },
   }
 
@@ -156,7 +124,7 @@ export default function App() {
             ) : (
               <Layout style={{ minHeight: '100vh', background: 'transparent' }}>
                 <div style={{ maxWidth: 1180, margin: '0 auto', width: '100%', padding: '0 24px' }}>
-                  <Header theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
+                  <Header />
                   <main style={{ minHeight: '70vh', padding: '32px 0' }}>
                     <Routes>
                       <Route path="/" element={me ? <ContestList /> : <Auth />} />
@@ -165,7 +133,7 @@ export default function App() {
                     </Routes>
                   </main>
                   <div style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 12, padding: '24px 0', borderTop: '1px solid var(--border)' }}>
-                    Cyber Range · 基础练习靶场
+                    网络靶场 · 基础运维开发
                   </div>
                 </div>
               </Layout>

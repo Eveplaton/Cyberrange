@@ -11,18 +11,6 @@
   --mono: 'Consolas', 'JetBrains Mono', 'Courier New', monospace;
 }
 
-:root[data-theme="light"] {
-  --bg: #f3f7f4;
-  --bg-soft: #e9f1ec;
-  --card: #ffffff;
-  --border: #c2d5c9;
-  --green: #0b7a4b;
-  --green-dim: #157347;
-  --danger: #d92d3f;
-  --text: #14261c;
-  --muted: #5f7268;
-}
-
 * { box-sizing: border-box; }
 
 body {

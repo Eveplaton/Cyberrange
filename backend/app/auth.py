@@ -6,15 +6,15 @@ from app.rbac import user_permission_codes
 from app.schemas import Credentials
 from app.security import create_token, hash_password, verify_password
 
-_ROLE_ORDER = {'admin': 0, 'operator': 1, 'player': 2}
+_ROLE_ORDER = {'admin': 0, 'player': 1}
 _LOGIN_ERROR = '账号或密码有误，或账号已停用'
 
 
-def role_of(db, user_id: int) -> str:
+def role_of(db, user_id: int) -> str:  # 取主角色 code（admin > player）
     codes = list(db.scalars(
         select(Role.code)
         .join(UserRole, UserRole.role_id == Role.id)
-        .where(UserRole.user_id == user_id, UserRole.competition_id == 0)
+        .where(UserRole.user_id == user_id)
     ))
     if not codes:
         return 'player'
@@ -23,7 +23,7 @@ def role_of(db, user_id: int) -> str:
 
 def install(app, sessions, current_user):
     @app.post('/api/auth/register', status_code=201)
-    def register(data: Credentials):
+    def register(data: Credentials):  # 注册：重名 409；建账号并给 player 角色（不自动登录）
         with sessions() as db:
             if db.scalar(select(User).where(User.username == data.username)):
                 raise HTTPException(409, '账号已存在')
@@ -32,13 +32,13 @@ def install(app, sessions, current_user):
             db.flush()
             role = db.scalar(select(Role).where(Role.code == 'player'))
             if role:
-                db.add(UserRole(user_id=user.id, role_id=role.id, competition_id=0))
+                db.add(UserRole(user_id=user.id, role_id=role.id))
             db.commit()
             return {'id': user.id, 'username': user.username, 'role': 'player', 'message': '注册成功，请登录'}
 
     @app.post('/api/auth/login')
     @app.post('/api/login')
-    def login(data: Credentials, response: Response):
+    def login(data: Credentials, response: Response):  # 登录：校验密码与状态，签发 JWT 并写入 httpOnly Cookie
         with sessions() as db:
             user = db.scalar(select(User).where(User.username == data.username))
             if not user:
@@ -51,7 +51,7 @@ def install(app, sessions, current_user):
             return {'username': user.username, 'role': role_of(db, user.id), 'token': token}
 
     @app.get('/api/auth/me')
-    def me(user=Depends(current_user)):
+    def me(user=Depends(current_user)):  # 当前登录用户信息与权限清单
         with sessions() as db:
             return {
                 'id': user.id,
@@ -62,5 +62,5 @@ def install(app, sessions, current_user):
 
     @app.post('/api/auth/logout', status_code=204)
     @app.post('/api/logout', status_code=204)
-    def logout(response: Response):
+    def logout(response: Response):  # 退出登录：删除 cyber_token  Cookie
         response.delete_cookie('cyber_token')

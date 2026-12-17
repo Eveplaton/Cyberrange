@@ -6,14 +6,14 @@ import { Me, useAuth } from './auth-context'
 const USERNAME_RE = /^[a-zA-Z0-9_-]{3,64}$/
 type Mode = 'login' | 'register'
 
-export default function Auth() {
+export default function Auth() {  // 登录/注册页：同一表单切换 mode，登录后拉 me 进入系统
   const { setMe } = useAuth()
   const { message } = AntdApp.useApp()
   const [mode, setMode] = useState<Mode>('login')
   const [busy, setBusy] = useState(false)
   const [hint, setHint] = useState(false)
 
-  async function onFinish(values: { username: string; password: string }) {
+  async function onFinish(values: { username: string; password: string }) {  // 提交表单：注册提示后切回登录；登录成功再拉 /auth/me
     setBusy(true)
     try {
       await api(`/auth/${mode}`, 'POST', values)
@@ -31,7 +31,7 @@ export default function Auth() {
     }
   }
 
-  function toggle(next: Mode) {
+  function toggle(next: Mode) {  // 在登录/注册模式间切换并收起提示
     setMode(next)
     setHint(false)
   }
@@ -40,10 +40,10 @@ export default function Auth() {
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', paddingTop: 40 }}>
       <div style={{ width: '100%', maxWidth: 420 }}>
         <Typography.Text style={{ letterSpacing: 3, fontSize: 12, fontWeight: 700, color: 'var(--green-dim)' }}>
-          CAPTURE THE FLAG
+          CYBER RANGE
         </Typography.Text>
-        <Typography.Title level={2} style={{ margin: '10px 0 4px' }}>探索 · 解题 · 突破</Typography.Title>
-        <Typography.Text type="secondary">进入比赛，开始你的挑战。</Typography.Text>
+        <Typography.Title level={2} style={{ margin: '10px 0 4px' }}>网络靶场</Typography.Title>
+        <Typography.Text type="secondary">登录后查看赛事、报名参赛；管理员可进入后台管理账号与角色。</Typography.Text>
         <Card style={{ textAlign: 'left', marginTop: 20 }}>
           <Form key={mode} layout="vertical" onFinish={onFinish} requiredMark={false}>
             <Form.Item

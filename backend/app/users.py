@@ -9,8 +9,7 @@ from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 
-from app.deletion import delete_user_data
-from app.models import Competition, Permission, Role, RolePermission, Team, TeamMember, User, UserRole
+from app.models import Competition, Permission, Role, RolePermission, User, UserRole
 from app.rbac import COMPETITION_PREFIX, ROLE_MANAGE, USER_MANAGE, require_permission
 from app.security import hash_password
 
@@ -32,11 +31,11 @@ class RolesInput(BaseModel):
     role_ids: list[int] = Field(default_factory=list, max_length=50)
 
 
-def user_repr(db, user: User) -> dict:
+def user_repr(db, user: User) -> dict:  # 组装用户列表项：id/username/status + 角色
     roles = list(db.scalars(
         select(Role)
         .join(UserRole, UserRole.role_id == Role.id)
-        .where(UserRole.user_id == user.id, UserRole.competition_id == 0)
+        .where(UserRole.user_id == user.id)
         .order_by(Role.id)
     ))
     return {
@@ -48,18 +47,14 @@ def user_repr(db, user: User) -> dict:
     }
 
 
-def _registered_contest_ids(db, user_id: int) -> set[int]:
-    rows = db.scalars(
-        select(Team.competition_id)
-        .join(TeamMember, TeamMember.team_id == Team.id)
-        .where(TeamMember.user_id == user_id)
-    ).all()
-    return set(rows)
+def _registered_contest_ids(db, user_id: int) -> set[int]:  # 用户已报名的比赛编号集合（查角色冲突用）
+    from app.rbac import user_registered_competition_ids
+    return user_registered_competition_ids(db, user_id)
 
 
 def install(app, sessions, current_user):
     @app.get('/api/users')
-    def list_users(q: str = '', user=Depends(current_user)):
+    def list_users(q: str = '', user=Depends(current_user)):  # GET /api/users：列表/按用户名搜索（需 user:manage）
         with sessions() as db:
             require_permission(db, user.id, USER_MANAGE)
             query = select(User).order_by(User.id)
@@ -69,7 +64,7 @@ def install(app, sessions, current_user):
             return {'code': 0, 'message': '获取成功', 'data': [user_repr(db, u) for u in rows]}
 
     @app.post('/api/users')
-    def create_user(body: UserCreate, user=Depends(current_user)):
+    def create_user(body: UserCreate, user=Depends(current_user)):  # POST /api/users：创建用户；重名返回 HTTP 200 + code 1001
         with sessions() as db:
             require_permission(db, user.id, USER_MANAGE)
             if db.scalar(select(User).where(User.username == body.username)):
@@ -79,12 +74,12 @@ def install(app, sessions, current_user):
             db.flush()
             player = db.scalar(select(Role).where(Role.code == 'player'))
             if player:
-                db.add(UserRole(user_id=row.id, role_id=player.id, competition_id=0))
+                db.add(UserRole(user_id=row.id, role_id=player.id))
             db.commit()
             return {'code': 0, 'message': '创建成功', 'data': {'id': row.id, 'username': row.username}}
 
     @app.patch('/api/users/{user_id}/status')
-    def set_user_status(user_id: int, body: StatusInput, user=Depends(current_user)):
+    def set_user_status(user_id: int, body: StatusInput, user=Depends(current_user)):  # 停用/启用账号（不能停用自己）
         with sessions() as db:
             require_permission(db, user.id, USER_MANAGE)
             target = db.get(User, user_id)
@@ -101,7 +96,7 @@ def install(app, sessions, current_user):
             }
 
     @app.post('/api/users/{user_id}/reset-password')
-    def reset_password(user_id: int, body: PasswordResetInput, user=Depends(current_user)):
+    def reset_password(user_id: int, body: PasswordResetInput, user=Depends(current_user)):  # 管理员重置用户密码
         with sessions() as db:
             require_permission(db, user.id, USER_MANAGE)
             target = db.get(User, user_id)
@@ -111,23 +106,8 @@ def install(app, sessions, current_user):
             db.commit()
             return {'code': 0, 'message': '密码已重置', 'data': None}
 
-    @app.delete('/api/users/{user_id}')
-    def delete_user(user_id: int, user=Depends(current_user)):
-        with sessions() as db:
-            require_permission(db, user.id, USER_MANAGE)
-            target = db.get(User, user_id)
-            if not target:
-                raise HTTPException(404, '用户不存在')
-            if target.id == user.id:
-                raise HTTPException(409, '不能删除当前登录账号')
-            if target.username == 'admin':
-                raise HTTPException(409, '不能删除内置 admin 账号')
-            delete_user_data(db, target.id)
-            db.commit()
-            return {'code': 0, 'message': '用户已删除', 'data': None}
-
     @app.put('/api/users/{user_id}/roles')
-    def save_user_roles(user_id: int, body: RolesInput, user=Depends(current_user)):
+    def save_user_roles(user_id: int, body: RolesInput, user=Depends(current_user)):  # 覆盖保存用户角色（admin 固定、报名冲突 409）
         with sessions() as db:
             require_permission(db, user.id, ROLE_MANAGE)
             target = db.get(User, user_id)
@@ -162,8 +142,8 @@ def install(app, sessions, current_user):
                             raise HTTPException(
                                 409, f'该用户已报名「{title}」，不能再授予本场管理角色「{role_name}」')
 
-            db.execute(delete(UserRole).where(UserRole.user_id == target.id, UserRole.competition_id == 0))
+            db.execute(delete(UserRole).where(UserRole.user_id == target.id))
             for role in roles:
-                db.add(UserRole(user_id=target.id, role_id=role.id, competition_id=0))
+                db.add(UserRole(user_id=target.id, role_id=role.id))
             db.commit()
             return {'code': 0, 'message': '保存成功', 'data': None}

@@ -3,7 +3,7 @@ import secrets
 
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, select
+from sqlalchemy import select
 
 from app.models import Permission, Role, RolePermission
 from app.rbac import (
@@ -19,11 +19,7 @@ class RoleInput(BaseModel):
     permission_ids: list[int] = Field(default_factory=list, max_length=200)
 
 
-class RolePermissionsInput(BaseModel):
-    permission_ids: list[int] = Field(default_factory=list, max_length=200)
-
-
-def _role_repr(db, role: Role) -> dict:
+def _role_repr(db, role: Role) -> dict:  # 组装角色项：id/code/name + 权限列表
     perms = list(db.scalars(
         select(Permission)
         .join(RolePermission, RolePermission.permission_id == Permission.id)
@@ -42,7 +38,7 @@ def _role_repr(db, role: Role) -> dict:
     }
 
 
-def _valid_permission_ids(db, raw_ids: list[int]) -> list[int]:
+def _valid_permission_ids(db, raw_ids: list[int]) -> list[int]:  # 去重并校验权限编号都存在，否则 422
     ids = sorted(set(raw_ids))
     if not ids:
         return []
@@ -54,7 +50,7 @@ def _valid_permission_ids(db, raw_ids: list[int]) -> list[int]:
 
 def install(app, sessions, current_user):
     @app.get('/api/permissions')
-    def list_permissions(user=Depends(current_user)):
+    def list_permissions(user=Depends(current_user)):  # GET /api/permissions：全平台 + 赛事级权限清单
         with sessions() as db:
             ensure_global_permissions(db)
             ensure_competition_permissions(db)
@@ -73,13 +69,13 @@ def install(app, sessions, current_user):
             }
 
     @app.get('/api/roles')
-    def list_roles(user=Depends(current_user)):
+    def list_roles(user=Depends(current_user)):  # GET /api/roles：所有角色及其权限（登录即可查看）
         with sessions() as db:
             rows = list(db.scalars(select(Role).order_by(Role.id)).all())
             return {'code': 0, 'message': '获取成功', 'data': [_role_repr(db, r) for r in rows]}
 
     @app.post('/api/roles')
-    def create_role(body: RoleInput, user=Depends(current_user)):
+    def create_role(body: RoleInput, user=Depends(current_user)):  # POST /api/roles：新建角色并绑定勾选权限
         with sessions() as db:
             require_permission(db, user.id, ROLE_MANAGE)
             name = body.name.strip()
@@ -96,19 +92,3 @@ def install(app, sessions, current_user):
                 db.add(RolePermission(role_id=role.id, permission_id=pid))
             db.commit()
             return {'code': 0, 'message': '创建成功', 'data': _role_repr(db, role)}
-
-    @app.put('/api/roles/{role_id}/permissions')
-    def save_role_permissions(role_id: int, body: RolePermissionsInput, user=Depends(current_user)):
-        with sessions() as db:
-            require_permission(db, user.id, ROLE_MANAGE)
-            role = db.get(Role, role_id)
-            if not role:
-                raise HTTPException(404, '角色不存在')
-            if role.code == 'admin':
-                raise HTTPException(409, '管理员角色的权限固定')
-            permission_ids = _valid_permission_ids(db, body.permission_ids)
-            db.execute(delete(RolePermission).where(RolePermission.role_id == role.id))
-            for pid in permission_ids:
-                db.add(RolePermission(role_id=role.id, permission_id=pid))
-            db.commit()
-            return {'code': 0, 'message': '保存成功', 'data': _role_repr(db, role)}

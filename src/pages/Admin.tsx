@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  Alert, App as AntdApp, Button, Card, Checkbox, Form, Input, Modal, Popconfirm, Space, Table, Tabs,
+  Alert, App as AntdApp, Button, Card, Checkbox, Form, Input, Modal, Space, Table, Tabs,
   Tag, Typography,
 } from 'antd'
 import type { TableProps } from 'antd'
@@ -12,7 +12,7 @@ interface UserItem { id: number; username: string; status: string; roles: RoleBr
 interface PermItem { id: number; code: string; name: string; competition_id: number | null; scope: string }
 interface RoleItem { id: number; code: string; name: string; permissions: PermItem[]; permission_ids: number[] }
 
-export default function Admin() {
+export default function Admin() {  // 后台管理页：用户管理与角色管理两个 Tab
   const { me } = useAuth()
   const { message } = AntdApp.useApp()
   const perms = me?.permissions || []
@@ -34,15 +34,15 @@ export default function Admin() {
   const [resetPwd, setResetPwd] = useState('')
   const [resetBusy, setResetBusy] = useState(false)
 
-  async function loadUsers(search = q) {
+  async function loadUsers(search = q) {  // 拉取用户列表（按用户名搜索）
     const r = await api(`/users?q=${encodeURIComponent(search)}`)
     setUsers(r.data || [])
   }
-  async function loadRoles() {
+  async function loadRoles() {  // 拉取角色列表
     const r = await api('/roles')
     setRoles(r.data || [])
   }
-  async function loadPermissions() {
+  async function loadPermissions() {  // 拉取全部可勾选权限
     const r = await api('/permissions')
     setPermissions(r.data || [])
   }
@@ -58,7 +58,7 @@ export default function Admin() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  async function createUser(values: { username: string; password: string }) {
+  async function createUser(values: { username: string; password: string }) {  // 新建用户；code 1001 表示重名
     try {
       const r = await api('/users', 'POST', values)
       if (r.code === 1001) {
@@ -73,7 +73,7 @@ export default function Admin() {
     }
   }
 
-  async function toggleStatus(u: UserItem) {
+  async function toggleStatus(u: UserItem) {  // 停用 / 启用账号
     try {
       const status = u.status === 'active' ? 'ban' : 'active'
       const r = await api(`/users/${u.id}/status`, 'PATCH', { status })
@@ -84,7 +84,7 @@ export default function Admin() {
     }
   }
 
-  async function saveReset() {
+  async function saveReset() {  // 提交重置密码
     if (!resetUser) return
     setResetBusy(true)
     try {
@@ -99,7 +99,7 @@ export default function Admin() {
     }
   }
 
-  async function saveAssign() {
+  async function saveAssign() {  // 保存用户角色分配（覆盖保存）
     if (!assignUser) return
     try {
       await api(`/users/${assignUser.id}/roles`, 'PUT', { role_ids: assignIds })
@@ -111,17 +111,7 @@ export default function Admin() {
     }
   }
 
-  async function removeUser(u: UserItem) {
-    try {
-      const r = await api(`/users/${u.id}`, 'DELETE')
-      message.success(r.message || '用户已删除')
-      await loadUsers()
-    } catch (e) {
-      message.error((e as Error).message)
-    }
-  }
-
-  async function createRole(values: { name: string; permission_ids: number[] }) {
+  async function createRole(values: { name: string; permission_ids: number[] }) {  // 新建角色并绑定勾选的权限
     try {
       const r = await api('/roles', 'POST', { name: values.name, permission_ids: values.permission_ids || [] })
       message.success(r.message || '角色已创建')
@@ -153,16 +143,6 @@ export default function Admin() {
           <Button size="small" onClick={() => { setResetUser(u); setResetPwd('') }}>重置密码</Button>
           {canRoleManage && (
             <Button size="small" onClick={() => { setAssignUser(u); setAssignIds(u.role_ids || []) }}>分配角色</Button>
-          )}
-          {me?.id !== u.id && u.username !== 'admin' && (
-            <Popconfirm
-              title={`确定删除用户「${u.username}」？`}
-              description="其角色、报名与提交记录会一并清除，且不可恢复。"
-              okText="删除" cancelText="取消" okButtonProps={{ danger: true }}
-              onConfirm={() => removeUser(u)}
-            >
-              <Button size="small" danger>删除</Button>
-            </Popconfirm>
           )}
         </Space>
       ),

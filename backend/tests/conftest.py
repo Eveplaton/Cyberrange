@@ -29,9 +29,7 @@ def session(engine):
 @pytest.fixture
 def app(tmp_path):
     from app.main import create_app
-    application = create_app(f"sqlite:///{tmp_path / 'app.db'}", "test-secret-key-for-cyber-range-0123456789")
-    application.state.upload_dir = str(tmp_path / 'uploads')
-    return application
+    return create_app(f"sqlite:///{tmp_path / 'app.db'}", "test-secret-key-for-cyber-range-0123456789")
 
 
 @pytest.fixture
@@ -57,7 +55,7 @@ def admin_client(app):
             role = Role(code='admin', name='管理员')
             db.add(role)
             db.flush()
-        db.add(UserRole(user_id=user.id, role_id=role.id, competition_id=0))
+        db.add(UserRole(user_id=user.id, role_id=role.id))
         perms = ensure_global_permissions(db)
         for code in (USER_MANAGE, ROLE_MANAGE, CONTEST_MANAGE):
             if not db.get(RolePermission, (role.id, perms[code].id)):
@@ -70,15 +68,22 @@ def admin_client(app):
 
 
 @pytest.fixture
-def make_contest(admin_client):
-    def _make(mode='individual', start_offset=3600, end_offset=7200, **overrides):
+def make_contest(app):
+    def _make(title='测试赛', start_offset=3600, end_offset=7200, **overrides):
+        from app.models import Competition
+        from app.rbac import ensure_competition_permission, ensure_global_permissions
         now = int(time.time())
-        payload = {
-            'title': '测试赛', 'mode': mode,
-            'start_at': now + start_offset, 'end_at': now + end_offset,
-        }
-        payload.update(overrides)
-        r = admin_client.post('/api/contests', json=payload)
-        assert r.status_code == 201, r.text
-        return r.json()
+        with app.state.sessions() as db:
+            ensure_global_permissions(db)
+            contest = Competition(
+                title=title,
+                status=overrides.get('status', 'draft'),
+                start_at=overrides.get('start_at', now + start_offset),
+                end_at=overrides.get('end_at', now + end_offset),
+            )
+            db.add(contest)
+            db.flush()
+            ensure_competition_permission(db, contest)
+            db.commit()
+            return {'id': contest.id, 'title': contest.title}
     return _make

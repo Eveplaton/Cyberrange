@@ -16,10 +16,10 @@ export interface AuthCtx {
 
 export const AuthContext = createContext<AuthCtx>(null as unknown as AuthCtx)
 
-export function useAuth() {
+export function useAuth() {  // 读取当前 AuthContext（me/setMe/logout）
   return useContext(AuthContext)
 }
 
-export function can(me: Me | null, code: string): boolean {
+export function can(me: Me | null, code: string): boolean {  // 判断当前用户是否拥有某权限 code
   return !!me && Array.isArray(me.permissions) && me.permissions.includes(code)
 }
