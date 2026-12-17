@@ -123,16 +123,16 @@
     <tr><td>后端</td><td>Python + FastAPI</td><td>Python 3.14 + FastAPI + Pydantic（请求校验）+ SQLAlchemy 2.0（ORM）+ SQLite（<code>backend/cyber.db</code>）</td><td><code>Cyberrange/backend/app/</code>（<code>main.py</code>、<code>auth.py</code>、<code>users.py</code>、<code>roles.py</code>、<code>contests.py</code>、<code>rbac.py</code>、<code>deps.py</code> 等）</td></tr>
     <tr><td>认证</td><td>登录返回 token；会话凭证</td><td>JWT（HS256，含 <code>sub / iat / exp</code>，8 小时有效），写入 httpOnly Cookie <code>cyber_token</code>，也支持 <code>Authorization: Bearer &lt;token&gt;</code></td><td><code>app/auth.py</code>、<code>app/security.py</code>、<code>app/deps.py</code></td></tr>
     <tr><td>密码存储</td><td>随机盐 + 哈希（课件《用 Python 写用户登录》）</td><td><code>hashlib.scrypt(n=16384, r=8, p=1)</code> + 16 字节随机盐，存成 <code>盐:摘要</code> 十六进制字符串</td><td><code>app/security.py · hash_password / verify_password</code></td></tr>
-    <tr><td>权限</td><td>用户—角色—权限；全平台 + 某场比赛</td><td>5 张关联表：<code>users</code>、<code>roles</code>、<code>permissions</code>（<code>competition_id</code> 为空=全平台，否则=赛事级）、<code>user_roles</code>、<code>role_permissions</code></td><td><code>app/models.py</code>、<code>app/rbac.py</code></td></tr>
+    <tr><td>权限</td><td>用户—角色—权限；全平台 + 某场比赛</td><td>5 张关联表：<code>users</code>、<code>roles</code>、<code>permissions</code>（全平台权限 code 无前缀，赛事级权限 code 为 <code>competition:manage:&lt;比赛id&gt;</code>）、<code>user_roles</code>（<code>competition_id=0</code> 表示全局角色）、<code>role_permissions</code></td><td><code>app/models.py</code>、<code>app/rbac.py</code></td></tr>
     <tr><td>接口文档</td><td>FastAPI 自动生成 <code>/docs</code></td><td>FastAPI 自动 Swagger：<code>http://127.0.0.1:8000/docs</code>；仓库内另有 <code>docs/API文档.md</code>、<code>docs/接口交接-GET-users.md</code>、<code>docs/openapi.json</code></td><td><code>docs/</code></td></tr>
-    <tr><td>测试</td><td>验证做得对不对</td><td>后端 pytest <b>38 项全通过</b>；前端 Vitest 2 项；<code>npm run build</code> = <code>tsc --noEmit &amp;&amp; vite build</code></td><td><code>backend/tests/</code>、<code>src/format.test.ts</code></td></tr>
+    <tr><td>测试</td><td>验证做得对不对</td><td>后端 pytest <b>51 项全通过</b>；前端 Vitest 2 项；<code>npm run build</code> = <code>tsc --noEmit &amp;&amp; vite build</code></td><td><code>backend/tests/</code>、<code>src/format.test.ts</code></td></tr>
     <tr><td>部署</td><td>—</td><td>前端构建产物在 <code>dist/</code>；nginx 托管静态文件并反代 <code>/api/</code> 到 <code>127.0.0.1:8000</code>；后端可用 systemd（<code>deploy/cyber-range.service</code>）或 <code>deploy/start.sh</code></td><td><code>README.md · 部署</code>、<code>deploy/</code></td></tr>
   </tbody>
 </table>
 
 <div class="box blue">
   <b>演示账号（seed 生成）：</b><code>admin / admin12345</code>（管理员，拥有全部权限）。演示时会现场创建 <code>lin</code>（小A）、<code>office-demo</code>（普通用户）并分配角色。<br>
-  <b>数据模型：</b>共 7 张表（<code>app/models.py</code>）：<code>users</code>、<code>roles</code>、<code>permissions</code>、<code>role_permissions</code>、<code>user_roles</code>、<code>competitions</code>、<code>competition_registrations</code>。
+  <b>数据模型：</b>对齐 <code>docs/cyber_range_simple_oracle_v5.sql</code> 共 23 张表（<code>app/models.py</code>）：平台 RBAC 5 张、赛事与队伍 5 张、日志/公告 2 张、题目/附件/报告 5 张、动态实例 3 张、提交/排名 3 张；本期业务使用 <code>users / roles / permissions / user_roles / role_permissions / competitions / teams / team_members</code>。
 </div>
 
 <!-- ============================================================ -->
@@ -231,13 +231,13 @@ location /openapi.json { proxy_pass http://127.0.0.1:8000; }</code></pre>
   }
   return data as T
 }</code></pre>
-<p><code>Admin.tsx</code>、<code>Contest.tsx</code>、<code>ContestList.tsx</code>、<code>auth.tsx</code> 全部通过 <code>api()</code> 调后端，没有一处写死后端主机地址，所以开发/生产切换只改代理配置。</p>
+<p><code>Admin.tsx</code>、<code>Contest.tsx</code>、<code>ContestList.tsx</code>、<code>ContestManage.tsx</code>、<code>ParticipantManager.tsx</code>、<code>Play.tsx</code>、<code>auth.tsx</code> 全部通过 <code>api()</code> 调后端，没有一处写死后端主机地址，所以开发/生产切换只改代理配置。</p>
 
 <h3>3.5 后端如何启动并把各模块接口“装”上去（<code>app/main.py</code>）</h3>
 <pre><code>def create_app(database_url: str, session_key: str) -&gt; FastAPI:
     ...
     engine = make_engine(database_url)
-    Base.metadata.create_all(engine)                        # 建表（SQLite 文件 cyber.db）
+    Base.metadata.create_all(engine); migrate(engine)        # 建表/旧库迁移（SQLite 文件 cyber.db）
     sessions = sessionmaker(engine, expire_on_commit=False)
     app = FastAPI(title='Cyber Range', version='0.1.0')
     app.state.sessions = sessions
@@ -268,9 +268,9 @@ location /openapi.json { proxy_pass http://127.0.0.1:8000; }</code></pre>
 <h3>3.6 前端入口与登录态保持（<code>src/App.tsx</code>）</h3>
 <ul>
   <li>页面加载时 <code>useEffect</code> 调 <code>GET /api/auth/me</code>：成功得到 <code>{ id, username, role, permissions }</code> 存进 <code>AuthContext</code>；失败（401）则 <code>me = null</code>，页面显示登录/注册组件 <code>&lt;Auth /&gt;</code>。</li>
-  <li>路由：<code>/</code>（比赛中心）、<code>/contest/:id</code>（比赛详情）、<code>/admin</code>（后台）。未登录访问任何路由都渲染 <code>&lt;Auth /&gt;</code>。</li>
+  <li>路由：<code>/</code>（未登录显示首页，登录后显示比赛中心）、<code>/login</code>（登录/注册页）、<code>/contest/:id</code>（比赛详情）、<code>/contest/:id/play</code>（参赛区页面）、<code>/manage</code>（赛事管理界面）、<code>/admin</code>（后台）。未登录访问 <code>/contest/:id</code>、<code>/admin</code> 等会跳到 <code>/login</code>；已登录访问 <code>/login</code> 回到 <code>/</code>。首页点击「登录」按钮进入登录页。</li>
   <li>顶部导航：登录后显示「赛事」；<code>showAdmin = role === 'admin' || permissions 包含 user:manage / role:manage / contest:manage</code> 时才显示「后台」。右上角账号下拉显示「用户名（角色）」和「退出登录」。</li>
-  <li>退出：<code>POST /api/auth/logout</code>（后端删除 Cookie）→ <code>setMe(null)</code> 回到登录页。</li>
+  <li>退出：<code>POST /api/auth/logout</code>（后端删除 Cookie）→ <code>setMe(null)</code> 回到未登录状态（首页/登录页）。</li>
   <li>主题切换（深色/浅色）只影响 Ant Design 主题与 CSS，存在 <code>localStorage</code>，与后端无关。</li>
 </ul>
 
@@ -315,9 +315,11 @@ location /openapi.json { proxy_pass http://127.0.0.1:8000; }</code></pre>
     <tr><td><code>auth.tsx</code> 登录/注册页</td><td><code>POST /api/auth/register</code>、<code>POST /api/auth/login</code>、<code>GET /api/auth/me</code></td><td>注册后提示并回到登录页；登录成功后拉 <code>me</code> 进入系统；「忘记密码？」只提示联系管理员</td></tr>
     <tr><td><code>App.tsx</code> 顶部导航</td><td><code>GET /api/auth/me</code>、<code>POST /api/auth/logout</code></td><td>判断是否登录、显示「后台」入口、退出登录</td></tr>
     <tr><td><code>pages/Admin.tsx</code> 后台·用户管理</td><td><code>GET /api/users?q=</code>、<code>POST /api/users</code>、<code>PATCH /api/users/{id}/status</code>、<code>POST /api/users/{id}/reset-password</code></td><td>搜索/列表、新建用户、停用启用、重置密码</td></tr>
-    <tr><td><code>pages/Admin.tsx</code> 后台·角色管理</td><td><code>GET /api/roles</code>、<code>GET /api/permissions</code>、<code>POST /api/roles</code>、<code>PUT /api/users/{id}/roles</code></td><td>新建角色并勾选全平台/某场比赛权限；给用户分配角色（需 <code>role:manage</code>）</td></tr>
-    <tr><td><code>pages/ContestList.tsx</code> 赛事列表</td><td><code>GET /api/contests</code></td><td>赛事列表（含 <code>can_manage</code> 标签）</td></tr>
-    <tr><td><code>pages/Contest.tsx</code> 赛事详情</td><td><code>GET /api/contests/{id}</code>、<code>POST .../register</code>、<code>GET .../participation</code>、<code>GET .../play</code>、<code>GET .../participants</code></td><td>报名与参赛区 / 本场名单（<code>can_manage</code> 才显示）Tab</td></tr>
+    <tr><td><code>pages/Admin.tsx</code> 后台·角色管理</td><td><code>GET /api/roles</code>、<code>GET /api/permissions</code>、<code>POST /api/roles</code>、<code>DELETE /api/roles/{id}</code>、<code>PUT /api/users/{id}/roles</code></td><td>新建角色并勾选全平台/某场比赛权限；删除自定义角色；给用户分配角色（需 <code>role:manage</code>）</td></tr>
+    <tr><td><code>pages/ContestList.tsx</code> 赛事列表</td><td><code>GET /api/contests</code>、<code>POST /api/contests</code>、<code>DELETE /api/contests/{id}</code>、<code>POST /api/contests/{id}/register</code></td><td>赛事列表（含 <code>can_manage</code>、<code>registered</code>、<code>participant_status</code> 标签）；普通选手卡片直接显示「报名参赛」/「进入参赛区」，停用显示「参赛资格已停用」；有 <code>contest:manage</code> 权限时显示「创建比赛」表单和「删除比赛」按钮；本场管理员显示「管理名单」</td></tr>
+    <tr><td><code>pages/ContestManage.tsx</code>、<code>components/ParticipantManager.tsx</code> 赛事管理界面</td><td><code>GET /api/contests</code>、<code>GET /api/contests/{id}/participants</code>、<code>POST /api/contests/{id}/participants</code>、<code>PATCH /api/contests/{id}/participants/{user_id}/status</code>、<code>DELETE /api/contests/{id}/participants/{user_id}</code></td><td>顶部导航「赛事管理」：列出当前账号有管理权限的赛事（<code>can_manage</code>），按用户名添加选手到本场名单、停用/启用选手、移除选手（二次确认）</td></tr>
+    <tr><td><code>pages/Contest.tsx</code> 赛事详情</td><td><code>GET /api/contests/{id}</code>、<code>POST .../register</code>、<code>GET .../participation</code>、<code>GET .../play</code>、<code>GET .../participants</code></td><td>报名与参赛区 / 本场名单（<code>can_manage</code> 才显示）Tab；已报名且未停用点「进入参赛区」→ <code>/contest/:id/play</code>；被本场停用显示「参赛资格已停用」提示</td></tr>
+    <tr><td><code>pages/Play.tsx</code> 参赛区页面</td><td><code>GET /api/contests/{id}/play</code>、<code>GET /api/contests/{id}</code></td><td>校验已报名且未被停用后，展示「参赛区 · 比赛标题」、选手用户名、本场独立编号、已进入参赛区状态；未报名/被停用显示原因和返回按钮</td></tr>
   </tbody>
 </table>
 
@@ -384,8 +386,8 @@ def create_token(user_id: int, session_key: str) -&gt; str:
                                                   user:manage / role:manage / contest:manage
                                                   competition:manage:&lt;比赛id&gt;（赛事级权限）</code></pre>
 <ul>
-  <li><b>全平台权限</b>：<code>user:manage</code>（管理用户）、<code>role:manage</code>（管理角色）、<code>contest:manage</code>（管理全部赛事，管理员默认有）。对应 <code>permissions.competition_id</code> 为 <code>NULL</code>。</li>
-  <li><b>赛事级权限</b>：每场比赛有一行权限 <code>competition:manage:&lt;比赛id&gt;</code>（<code>permissions.competition_id</code> 指向该比赛）。角色勾选它就只管理那一场。</li>
+  <li><b>全平台权限</b>：<code>user:manage</code>（管理用户）、<code>role:manage</code>（管理角色）、<code>contest:manage</code>（管理全部赛事并可创建比赛，管理员默认有）。<code>permissions</code> 表按 v5 SQL 只有 <code>id/code/name</code>，以 code 是否带 <code>competition:manage:</code> 前缀区分全平台/赛事级。</li>
+  <li><b>赛事级权限</b>：每场比赛有一行权限 <code>competition:manage:&lt;比赛id&gt;</code>，角色勾选它就只管理那一场；接口响应中的 <code>competition_id</code>/<code>scope</code> 由 code 前缀推导。创建比赛时自动生成该权限行。</li>
   <li><code>user_roles</code> 记录「某用户拥有某角色」，本项目把全平台角色写成 <code>competition_id = 0</code>，查询用户全平台权限时加 <code>UserRole.competition_id == 0</code> 条件。</li>
 </ul>
 
@@ -407,8 +409,10 @@ def create_token(user_id: int, session_key: str) -&gt; str:
   <thead><tr><th style="width:40%">接口</th><th style="width:22%">要求</th><th>无权限时</th></tr></thead>
   <tbody>
     <tr><td><code>GET /api/users</code>、<code>POST /api/users</code>、<code>PATCH /api/users/{id}/status</code>、<code>POST /api/users/{id}/reset-password</code></td><td><code>user:manage</code></td><td>403</td></tr>
-    <tr><td><code>PUT /api/users/{id}/roles</code>、<code>POST /api/roles</code></td><td><code>role:manage</code></td><td>403</td></tr>
+    <tr><td><code>PUT /api/users/{id}/roles</code>、<code>POST /api/roles</code>、<code>DELETE /api/roles/{id}</code></td><td><code>role:manage</code></td><td>403</td></tr>
+    <tr><td><code>POST /api/contests</code>、<code>DELETE /api/contests/{id}</code></td><td><code>contest:manage</code></td><td>403</td></tr>
     <tr><td><code>GET /api/contests/{id}/participants</code>（本场名单）</td><td><code>competition:manage:&lt;id&gt;</code> 或 <code>contest:manage</code></td><td>403</td></tr>
+    <tr><td><code>POST /api/contests/{id}/participants</code>、<code>DELETE /api/contests/{id}/participants/{user_id}</code>、<code>PATCH /api/contests/{id}/participants/{user_id}/status</code>（管理本场名单）</td><td><code>competition:manage:&lt;id&gt;</code> 或 <code>contest:manage</code></td><td>403</td></tr>
     <tr><td><code>GET /api/contests/{id}/play</code>（进入参赛区）</td><td>已报名本场</td><td>403「只有已报名的本场选手可以进入参赛区」</td></tr>
     <tr><td><code>GET /api/roles</code>、<code>GET /api/permissions</code>、<code>GET /api/contests</code> 等</td><td>登录即可</td><td>401</td></tr>
   </tbody>
@@ -418,7 +422,7 @@ def create_token(user_id: int, session_key: str) -&gt; str:
 <ul>
   <li><b>本场管理人员不能报名本场</b>：<code>POST /api/contests/{id}/register</code> 先查 <code>has_competition_permission</code>，有本场管理权限 → 409「本场赛事的管理人员不能报名参赛」。所以小A（新生赛裁判）不能报名新生赛，但可以报名校赛。</li>
   <li><b>已报名某场的用户不能再被授予该场管理角色</b>：<code>PUT /api/users/{id}/roles</code> 检查新角色带来的 <code>competition:manage:&lt;id&gt;</code> 是否与本人已报名比赛冲突 → 409「该用户已报名「…」，不能再授予本场管理角色「…」」。</li>
-  <li><b>报名写入报名表</b>：<code>CompetitionRegistration(competition_id, user_id)</code>（联合主键）；重复报名 → 409「你已经报名这场比赛」；开赛后报名 → 409「报名已截止」。</li>
+  <li><b>报名写入队伍表</b>：个人赛自动建 1 人队 <code>Team(competition_id, name=username)</code> + <code>TeamMember(captain)</code>（v5 的 <code>teams</code> / <code>team_members</code>）；重复报名 → 409「你已经报名这场比赛」；开赛后报名 → 409「报名已截止」。</li>
   <li><b>初始管理员固定</b>：给 <code>admin</code> 保存角色 → 409「初始管理员的角色固定」。</li>
   <li><b>不能停用当前登录账号</b> → 409「不能停用当前登录账号」。</li>
 </ul>
@@ -430,7 +434,7 @@ def create_token(user_id: int, session_key: str) -&gt; str:
   <li>小A用 <code>lin</code> 登录：<code>POST /api/auth/login</code> → Cookie；前端 <code>GET /api/auth/me</code> 的 <code>permissions</code> 里出现 <code>competition:manage:&lt;新生赛id&gt;</code>。</li>
   <li>赛事列表：<code>GET /api/contests</code> 对每场计算 <code>can_manage = has_competition_permission(...)</code> → 新生赛 <code>can_manage=true</code>（前端显示「本场管理员」标签），校赛 <code>false</code>。</li>
   <li>进入新生赛：请求 <code>GET /api/contests/&lt;新生赛id&gt;/participants</code> 通过 <code>require_competition_permission</code> → 返回 <code>{code:0, message:'获取成功', data:[{id, username}]}</code>，前端才显示「本场名单」Tab。</li>
-  <li>小A报名校赛：<code>POST /api/contests/&lt;校赛id&gt;/register</code> → 201，自动建 1 人队 → 前端显示「进入参赛区」按钮 → <code>GET /api/contests/&lt;校赛id&gt;/play</code> 返回 <code>{code:0, message:'可以进入参赛区', …}</code>。</li>
+  <li>小A报名校赛：<code>POST /api/contests/&lt;校赛id&gt;/register</code> → 201，自动建 1 人队 → 前端显示「进入参赛区」按钮 → 点击后 <code>GET /api/contests/&lt;校赛id&gt;/play</code> 返回选手参赛信息（<code>username</code>、本场独立编号 <code>number</code>、<code>team_name</code>、<code>status:active</code> 等）→ 跳转到参赛区页面 <code>/contest/:id/play</code>。</li>
   <li>小A尝试进入新生赛参赛区：<code>GET /api/contests/&lt;新生赛id&gt;/play</code> → 未报名 → 403。请求校赛本场名单：没有校赛管理权限 → 403。</li>
 </ol>
 
@@ -441,7 +445,7 @@ def create_token(user_id: int, session_key: str) -&gt; str:
   <thead><tr><th style="width:14%">HTTP 方法</th><th style="width:26%">语义</th><th>本项目例子</th></tr></thead>
   <tbody>
     <tr><td><code>GET</code></td><td>读取资源</td><td><code>GET /api/users?q=lin</code>、<code>GET /api/contests</code>、<code>GET /api/contests/{id}/participants</code></td></tr>
-    <tr><td><code>POST</code></td><td>新建 / 动作</td><td><code>POST /api/users</code>、<code>POST /api/auth/login</code>、<code>POST /api/contests/{id}/register</code>、<code>POST /api/roles</code></td></tr>
+    <tr><td><code>POST</code></td><td>新建 / 动作</td><td><code>POST /api/users</code>、<code>POST /api/auth/login</code>、<code>POST /api/contests/{id}/register</code>、<code>POST /api/contests</code>、<code>POST /api/roles</code></td></tr>
     <tr><td><code>PUT</code></td><td>整体覆盖保存</td><td><code>PUT /api/users/{id}/roles</code>（覆盖角色）</td></tr>
     <tr><td><code>PATCH</code></td><td>局部修改</td><td><code>PATCH /api/users/{id}/status</code>（active / ban）</td></tr>
     <tr><td><code>DELETE</code></td><td>删除</td><td>本项目未使用删除接口；退出登录用 <code>POST /api/auth/logout</code></td></tr>
@@ -534,10 +538,10 @@ def create_token(user_id: int, session_key: str) -&gt; str:
 <div class="qa">登录会话（本项目为 JWT 里的 <code>sub</code>）能定位到 <code>user_id</code>；赛事列表 <code>GET /api/contests</code> 对每场比赛算 <code>can_manage = has_competition_permission(db, c.id, user.id)</code>：拥有 <code>contest:manage</code>（管理员）或 <code>competition:manage:&lt;新生赛id&gt;</code>（小A的「新生赛裁判」角色）即为 true；前端据此显示「本场管理员」标签和「本场名单」Tab。请求校赛名单 <code>GET /api/contests/{校赛id}/participants</code> 时 <code>require_competition_permission</code> 不通过 → 403「当前账号没有本场赛事的管理权限」。</div></div>
 
 <div class="q"><span class="src">课件 · 后端源码 报名参赛</span><div class="qt">22. 小A报名校赛，什么情况会冲突？重复报名会怎样？</div>
-<div class="qa">报名接口先检查本场管理权限：若报名者有本场管理权限 → 409「本场赛事的管理人员不能报名参赛」（小A是新生赛裁判、报校赛不冲突 → 201 成功）。本项目报名写入 <code>competition_registrations</code> 表（联合主键 competition_id + user_id），重复报名 → 409「你已经报名这场比赛」；开赛后报名 → 409「报名已截止」。</div></div>
+<div class="qa">报名接口先检查本场管理权限：若报名者有本场管理权限 → 409「本场赛事的管理人员不能报名参赛」（小A是新生赛裁判、报校赛不冲突 → 201 成功）。本项目报名写入 v5 的 <code>teams</code> + <code>team_members</code>（个人赛自动建 1 人队），重复报名 → 409「你已经报名这场比赛」；开赛后报名 → 409「报名已截止」。</div></div>
 
 <div class="q"><span class="src">课件 · 后端源码 进入参赛区</span><div class="qt">23. 进入参赛区需要什么条件？小A进新生赛参赛区会怎样？</div>
-<div class="qa">需要已报名本场。<code>GET /api/contests/{id}/play</code> 检查当前用户在本场是否已有队伍/报名记录：有 → <code>{code:0, message:"可以进入参赛区", data:{contest_id}}</code>；没有 → 403「只有已报名的本场选手可以进入参赛区」。小A报名了校赛 → 可进校赛参赛区；没报名新生赛 → 新生赛 403。</div></div>
+<div class="qa">需要已报名本场且未被本场停用。<code>GET /api/contests/{id}/play</code> 检查当前用户在本场是否已有队伍/报名记录：有 → <code>{code:0, message:"可以进入参赛区", data:{contest_id, contest_title, username, number, team_name, status}}</code>（<code>number</code> 为本场独立编号）；没有 → 403「只有已报名的本场选手可以进入参赛区」；队伍状态为 <code>banned</code> → 403「该选手已被本场停用，无法进入参赛区」。小A报名了校赛 → 可进校赛参赛区页面；没报名新生赛 → 新生赛 403。</div></div>
 
 <div class="q"><span class="src">课件 · 后端源码 保存用户角色</span><div class="qt">24. 为什么保存用户角色要“先删旧关系再插新关系”并放在事务里？</div>
 <div class="qa">接口语义是<b>覆盖保存</b>（本次勾选什么就是什么，不是追加），所以先 <code>DELETE</code> 该用户的全局角色关系再按 <code>role_ids</code> 插入。删除、插入和冲突检查在同一个数据库事务里完成，中途报错回滚，不会留下「删了一半」的状态。本项目用 SQLAlchemy session：<code>db.execute(delete(UserRole)...)</code> → <code>db.add(UserRole(...))</code> → <code>db.commit()</code>。</div></div>
@@ -597,14 +601,14 @@ curl http://127.0.0.1:8000/api/health              # {"status":"ok"}
 # 浏览器打开 http://127.0.0.1:8000/docs 可看接口文档
 
 # ④ 测试命令（答辩可展示）
-python -m pytest backend/tests -q                  # 38 passed
+python -m pytest backend/tests -q                  # 51 passed
 npm test &amp;&amp; npm run build                          # 2 passed；tsc + vite build 通过</code></pre>
 
 <h3>9.2 课件「下周现场演示哪些操作」→ 本项目对应操作</h3>
 <table>
   <thead><tr><th style="width:26%">现场怎么操作（课件）</th><th style="width:38%">本项目怎么做</th><th>怎么确认做对了 / 讲什么</th></tr></thead>
   <tbody>
-    <tr><td>从首页进入登录页，先试一次错密码，再用管理员账号登录</td><td><code>admin / admin12345</code> 登录；先故意输错密码</td><td>错密码提示「账号或密码有误，或账号已停用」（<code>POST /api/auth/login</code> 401）；登录后右上角显示 <code>admin（管理员）</code>，下拉有「退出登录」；<code>GET /api/auth/me</code> 返回 permissions</td></tr>
+    <tr><td>从首页进入登录页，先试一次错密码，再用管理员账号登录</td><td>首页点「登录」进入登录页（<code>/login</code>）；用 <code>admin / admin12345</code> 登录，先故意输错一次密码</td><td>错密码提示「账号或密码有误，或账号已停用」（<code>POST /api/auth/login</code> 401）；登录后右上角显示 <code>admin（管理员）</code>，下拉有「退出登录」；<code>GET /api/auth/me</code> 返回 permissions</td></tr>
     <tr><td>在「用户管理」创建 <code>lin</code> 和 <code>office-demo</code></td><td>后台 → 用户管理 → 新建用户（<code>POST /api/users</code>，初始密码如 <code>password123</code>）</td><td>两个账号出现在列表（<code>GET /api/users</code>），能用各自初始密码登录；可顺手用同名再建一次演示 <code>code:1001</code></td></tr>
     <tr><td>新建「账号管理员」角色，勾选「管理用户」，分给 <code>office-demo</code></td><td>后台 → 角色管理 → 新建角色「账号管理员」，勾选「管理用户 (user:manage)」；用户管理 → 对 office-demo「分配角色」勾选该角色保存</td><td>用 <code>office-demo</code> 登录能进后台、能新建用户（<code>user:manage</code>）；角色管理页只读/不能操作（没有 <code>role:manage</code>）；这验证「全平台权限」</td></tr>
     <tr><td>新建「新生赛裁判」，勾选本场管理权限，再把角色分给小A</td><td>角色管理 → 新建角色「新生赛裁判」，勾选「管理赛事 · 新生赛」（<code>competition:manage:&lt;新生赛id&gt;</code>）→ 分给 <code>lin</code>；小A登录后去校赛报名</td><td>用 <code>lin</code> 登录：新生赛卡片显示「本场管理员」、进入后可见「本场名单」Tab（<code>GET .../participants</code> 成功）；校赛没有管理标识、请求校赛名单 403；在校赛点「报名」成功并可「进入参赛区」（<code>POST .../register</code> → <code>GET .../play</code>）；尝试报名新生赛会 409「本场赛事的管理人员不能报名参赛」</td></tr>
@@ -612,20 +616,22 @@ npm test &amp;&amp; npm run build                          # 2 passed；tsc + vi
   </tbody>
 </table>
 
-<h3>9.3 补充：README 的 12 步演示清单（对应课件与答辩）</h3>
+<h3>9.3 补充：README 的 14 步演示清单（对应课件与答辩）</h3>
 <ol>
-  <li>打开首页 → 登录页；错误密码提示「账号或密码有误，或账号已停用」；再用 <code>admin / admin12345</code> 登录 → 右上角显示 <code>admin（管理员）</code>，可退出。<span class="small">（认证：<code>POST /api/auth/login</code>、<code>GET /api/auth/me</code>、<code>POST /api/auth/logout</code>）</span></li>
+  <li>打开首页 → 点「登录」进入登录页；错误密码提示「账号或密码有误，或账号已停用」；再用 <code>admin / admin12345</code> 登录 → 右上角显示 <code>admin（管理员）</code>，可退出。<span class="small">（认证：<code>POST /api/auth/login</code>、<code>GET /api/auth/me</code>、<code>POST /api/auth/logout</code>）</span></li>
   <li>登录后顶部导航有「赛事 / 后台」；只有有管理权限的账号才能看到「后台」。<span class="small">（前端按 <code>me.permissions</code> 显示；后端仍逐接口校验）</span></li>
   <li>后台 → 用户管理 → 新建 <code>lin</code>、<code>office-demo</code>（初始密码如 <code>password123</code>）。</li>
   <li>后台 → 角色管理 → 新建角色「账号管理员」（勾选「管理用户 <code>user:manage</code>」）；新建角色「新生赛裁判」（勾选「管理赛事 · 新生赛 <code>competition:manage:&lt;新生赛id&gt;</code>」）。</li>
   <li>用户管理 → 对 office-demo「分配角色」→ 勾选「账号管理员」保存；对 lin「分配角色」→ 勾选「新生赛裁判」保存。<span class="small">（<code>PUT /api/users/{id}/roles</code>，需要 <code>role:manage</code>）</span></li>
   <li>退出 → 用 <code>office-demo</code> 登录 → 能打开后台并新建用户；角色管理页只读（没有「管理角色」权限）。</li>
   <li>退出 → 用 <code>lin</code> 登录 → 赛事列表中新生赛显示「本场管理员」→ 进入后可见「本场名单」Tab；尝试报名本场 → 409「本场赛事的管理人员不能报名参赛」。</li>
-  <li><code>lin</code> 进入校赛 → 报名与参赛区 → 点「报名参赛」→ 出现「进入参赛区」→ 点击进入参赛区。</li>
+  <li><code>lin</code> 在赛事列表的「校赛」卡片上点「报名参赛」→ 按钮变为「进入参赛区」（也可进校赛详情页点「报名参赛」）→ 点击「进入参赛区」进入参赛区页面（<code>/contest/:id/play</code>，显示「参赛区 · 校赛」、选手用户名、本场编号与「已进入参赛区」）。</li>
   <li>退出 → <code>admin</code> 登录 → 用户管理 → 停用 <code>lin</code> → 退出 → 用 <code>lin</code> 原密码登录 → 提示「账号或密码有误，或账号已停用」。</li>
   <li><code>admin</code> 登录 → 用户管理 → 启用 <code>lin</code> → 重置密码（如 <code>newpass123</code>）→ 退出 → <code>lin / newpass123</code> 登录成功。</li>
   <li>忘记密码：登录页提示「联系管理员」，由管理员在后台「用户管理」中重置；不提供自助重置。</li>
   <li>注册：登录页点「创建账号」自行注册新账号，注册后用新账号登录。</li>
+  <li>创建比赛：<code>admin</code> 在赛事列表顶部填写标题与开始/结束时间 → 点「创建比赛」（<code>POST /api/contests</code>）→ 列表出现新比赛并显示「本场管理员」；角色管理权限列表出现新的「管理赛事 · &lt;标题&gt;」。比赛卡片上的「删除比赛」可删除它（<code>DELETE /api/contests/{id}</code>，二次确认后级联清理本场数据）。</li>
+  <li>赛事管理界面：登录后点顶部导航「赛事管理」；只有某场比赛管理权限的账号只看到那一场（如 <code>lin</code> 只看到「新生赛」），<code>contest:manage</code> 可切换「新生赛」「校赛」。在「添加选手」输入用户名 → 点「添加到名单」（<code>POST /api/contests/{id}/participants</code>）→ 名单表格出现该用户；点「停用」确认后状态变「已停用」（<code>PATCH .../status</code>，<code>status: banned</code>），停用选手无法进入参赛区，再点「启用」恢复；点「移除」确认后移出名单（<code>DELETE /api/contests/{id}/participants/{uid}</code>）。</li>
 </ol>
 <div class="box amber">
   <b>演示提醒：</b>每次演示前确认后端已启动（<code>/api/health</code>）、前端 <code>npm run dev</code> 正常且端口是 <code>127.0.0.1:5173</code>（Vite 代理固定指向 <code>127.0.0.1:8000</code>）；准备一个干净浏览器或无痕窗口，避免旧 Cookie 影响登录演示。如果现场报 401，就先退出或清 Cookie 重新登录。
@@ -644,13 +650,13 @@ npm test &amp;&amp; npm run build                          # 2 passed；tsc + vi
 <div class="qa">Cookie 设为 <code>httpOnly</code>（+ <code>SameSite=Lax</code>），页面 JS 读不到，降低 XSS 偷凭证风险；浏览器同源（经代理）自动携带，前端只要 <code>credentials: 'include'</code>；JWT 自带签名和 8 小时过期（<code>exp</code>），后端不用贴会话表；同时兼容 <code>Authorization: Bearer</code> 方便接口工具。取舍：无状态 JWT 不能即时吊销（退出靠删 Cookie + 等过期）；README 已注明 Cookie 未设 <code>Secure</code>，HTTPS 部署时需要补上。</div></div>
 
 <div class="q"><div class="qt">Q4：前后端代码和课件里的示例有什么不一样？</div>
-<div class="qa">课件用的是教学示例代码（原生 <code>sqlite3</code> SQL、<code>/api/competitions</code>、<code>competition_registrations</code> 表、<code>start_session</code> 会话）；本项目用工程化实现：<b>SQLAlchemy ORM + FastAPI 路由 + JWT Cookie</b>，路径是 <code>/api/contests</code>，报名用 <code>competition_registrations</code> 表（联合主键）。但权限模型（<code>has_* / require_*</code>、全平台 <code>user:manage/role:manage/contest:manage</code> + 赛事级 <code>competition:manage:&lt;id&gt;</code>）和业务规则（初始 admin 固定、本场管理员不能报名本场、已报名不能再授本场管理角色、重名业务码 1001、登录失败统一提示）与课件完全一致。</div></div>
+<div class="qa">课件用的是教学示例代码（原生 <code>sqlite3</code> SQL、<code>/api/competitions</code>、<code>competition_registrations</code> 表、<code>start_session</code> 会话）；本项目用工程化实现：<b>SQLAlchemy ORM + FastAPI 路由 + JWT Cookie</b>，路径是 <code>/api/contests</code>，报名用 v5 的 <code>teams</code> + <code>team_members</code>（个人赛 = 1 人队）。但权限模型（<code>has_* / require_*</code>、全平台 <code>user:manage/role:manage/contest:manage</code> + 赛事级 <code>competition:manage:&lt;id&gt;</code>）和业务规则（初始 admin 固定、本场管理员不能报名本场、已报名不能再授本场管理角色、重名业务码 1001、登录失败统一提示）与课件完全一致。</div></div>
 
 <div class="q"><div class="qt">Q5：怎么证明功能是对的？</div>
-<div class="qa">后端 pytest <b>38 项</b>全部通过（覆盖认证/注册不自动登录、登录停用、用户管理 403、重名 1001、角色权限、赛事报名与 409 冲突、本场名单权限、security token 过期等）；前端 Vitest 2 项通过；<code>npm run build</code>（<code>tsc --noEmit</code> + <code>vite build</code>）通过；另外按 12 步演示清单在浏览器逐条验证过（见第九节）。测试用 <code>tmp_path</code> 里的独立 SQLite 文件，不污染正式数据。</div></div>
+<div class="qa">后端 pytest <b>51 项</b>全部通过（覆盖认证/注册不自动登录、登录停用、用户管理 403、重名 1001、角色权限、创建/删除比赛、赛事报名与 409 冲突、本场名单查看/添加/停用启用/移除与独立编号、security token 过期等）；前端 Vitest 2 项通过；<code>npm run build</code>（<code>tsc --noEmit</code> + <code>vite build</code>）通过；另外按 14 步演示清单在浏览器逐条验证过（见第九节）。测试用 <code>tmp_path</code> 里的独立 SQLite 文件，不污染正式数据。</div></div>
 
 <div class="q"><div class="qt">Q6：两个请求同时报名同一场比赛会怎样？</div>
-<div class="qa">本项目在同一个 SQLAlchemy 事务中「检查 + 写入」：先查 <code>competition_registrations</code> 是否已有报名记录，再写入并 <code>commit</code>；SQLite 写事务是串行的，第二个请求会看到已有报名而返回 409「你已经报名这场比赛」。同时表上还有 (competition_id, user_id) 联合主键作为数据库层兜底。</div></div>
+<div class="qa">本项目在同一个 SQLAlchemy 事务中「检查 + 写入」：先查该用户在本场是否已有队伍（<code>teams</code> + <code>team_members</code>），再建 1 人队并 <code>commit</code>；SQLite 写事务是串行的，第二个请求会看到已有报名而返回 409「你已经报名这场比赛」。同时 <code>teams</code> 的 (competition_id, name) 唯一约束与 <code>team_members</code> 的 (team_id, user_id) 联合主键作为数据库层兜底。</div></div>
 
 <div class="q"><div class="qt">Q7：密码怎么保存？会不会有明文？</div>
 <div class="qa">从不存明文：<code>hash_password</code> 生成 16 字节随机盐，用 <code>scrypt(n=16384, r=8, p=1)</code> 算摘要，存成 <code>盐:摘要</code> 的十六进制字符串在 <code>users.password_hash</code>；验证时取回盐重算并用 <code>hmac.compare_digest</code> 比较（防时序攻击）；查不到账号或哈希为空时也补做一次哈希，拉平处理耗时。接口响应从不返回密码哈希。</div></div>
@@ -670,10 +676,13 @@ npm test &amp;&amp; npm run build                          # 2 passed；tsc + vi
   <thead><tr><th style="width:34%">文件</th><th>作用（答辩时能快速指出来）</th></tr></thead>
   <tbody>
     <tr><td><code>frontend? → src/api.ts</code></td><td>前端唯一请求出口：<code>api()</code> 加 <code>/api</code> 前缀、带 Cookie、统一解析错误</td></tr>
-    <tr><td><code>src/App.tsx</code> / <code>auth-context.ts</code></td><td>应用外壳：启动拉 <code>/api/auth/me</code> 决定是否登录；路由与顶部导航、后台入口显示条件、退出登录</td></tr>
+    <tr><td><code>src/App.tsx</code> / <code>auth-context.ts</code></td><td>应用外壳：启动拉 <code>/api/auth/me</code> 决定是否登录；路由（<code>/</code> 未登录显示首页、登录后显示赛事；<code>/login</code> 登录页）与顶部导航、后台入口显示条件、退出登录</td></tr>
+    <tr><td><code>src/pages/Home.tsx</code></td><td>未登录首页：靶场介绍与「登录」按钮，点击进入 <code>/login</code> 登录页</td></tr>
     <tr><td><code>src/auth.tsx</code></td><td>登录 / 注册表单（<code>POST /api/auth/login</code>、<code>POST /api/auth/register</code>）；忘记密码提示</td></tr>
-    <tr><td><code>src/pages/Admin.tsx</code></td><td>后台两个 Tab：用户管理（列表/搜索/新建/停用启用/重置密码/分配角色）+ 角色管理（权限列表/角色列表/新建角色）</td></tr>
-    <tr><td><code>src/pages/ContestList.tsx</code>、<code>Contest.tsx</code></td><td>赛事列表、赛事详情（报名与参赛区 / 本场名单）</td></tr>
+    <tr><td><code>src/pages/Admin.tsx</code></td><td>后台两个 Tab：用户管理（列表/搜索/新建/停用启用/重置密码/分配角色）+ 角色管理（权限列表/角色列表/新建角色/删除角色）</td></tr>
+    <tr><td><code>src/pages/ContestList.tsx</code>、<code>Contest.tsx</code></td><td>赛事列表（含创建/删除比赛）、赛事详情（报名与参赛区 / 本场名单管理）</td></tr>
+    <tr><td><code>src/pages/Play.tsx</code></td><td>参赛区页面：选手报名后进入，展示本场参赛信息（用户名、本场独立编号、状态）</td></tr>
+    <tr><td><code>src/pages/ContestManage.tsx</code>、<code>src/components/ParticipantManager.tsx</code></td><td>赛事管理界面（有权限赛事的名单管理：添加/停用启用/移除选手）；本场名单管理组件</td></tr>
     <tr><td><code>vite.config.ts</code></td><td>开发代理：<code>/api → http://127.0.0.1:8000</code></td></tr>
     <tr><td><code>backend/app/main.py</code></td><td><code>create_app()</code> 工厂：建库表、统一异常处理器、调用各模块 <code>install()</code> 挂路由</td></tr>
     <tr><td><code>backend/app/server.py</code></td><td>uvicorn 入口：<code>factory()</code> 读取 <code>DATABASE_URL</code>、<code>SESSION_KEY</code> 环境变量调 <code>create_app</code></td></tr>
@@ -682,10 +691,10 @@ npm test &amp;&amp; npm run build                          # 2 passed；tsc + vi
     <tr><td><code>backend/app/auth.py</code></td><td>注册、登录（别名 <code>/api/login</code>）、<code>/api/auth/me</code>、登出（别名 <code>/api/logout</code>）</td></tr>
     <tr><td><code>backend/app/rbac.py</code></td><td>权限：<code>user:manage / role:manage / contest:manage</code> 与赛事级 <code>competition:manage:&lt;id&gt;</code>；<code>has_* / require_*</code> 系列函数</td></tr>
     <tr><td><code>backend/app/users.py</code></td><td>用户管理接口 + <code>user_repr()</code>（组装 id/username/status/roles/role_ids）</td></tr>
-    <tr><td><code>backend/app/roles.py</code></td><td>权限列表 <code>/api/permissions</code>、角色列表/新建 <code>/api/roles</code></td></tr>
-    <tr><td><code>backend/app/contests.py</code></td><td>赛事列表/详情、报名、参赛区、本场名单</td></tr>
-    <tr><td><code>backend/app/models.py</code>、<code>db.py</code>、<code>seed.py</code></td><td>7 张表 ORM 模型；数据库引擎；幂等初始化（权限/角色/admin/新生赛/校赛）</td></tr>
-    <tr><td><code>backend/tests/</code>、<code>src/format.test.ts</code></td><td>后端 pytest 38 项、前端 Vitest 2 项</td></tr>
+    <tr><td><code>backend/app/roles.py</code></td><td>权限列表 <code>/api/permissions</code>、角色列表/新建/删除 <code>/api/roles</code></td></tr>
+    <tr><td><code>backend/app/contests.py</code></td><td>赛事列表/详情、创建比赛、删除比赛（级联清理）、报名、参赛区、本场名单（查看/添加/移除选手）</td></tr>
+    <tr><td><code>backend/app/models.py</code>、<code>db.py</code>、<code>seed.py</code></td><td>v5 23 张表 ORM 模型；数据库引擎/旧库迁移；幂等初始化（权限/角色/admin/新生赛/校赛）</td></tr>
+    <tr><td><code>backend/tests/</code>、<code>src/format.test.ts</code></td><td>后端 pytest 51 项、前端 Vitest 2 项</td></tr>
     <tr><td><code>docs/接口交接-GET-users.md</code>、<code>docs/API文档.md</code></td><td>用户列表接口交接说明（示例响应/错误码/curl）；项目接口总表</td></tr>
     <tr><td><code>deploy/cyber-range.service</code>、<code>deploy/start.sh</code>、<code>dist/</code></td><td>systemd 服务、启动脚本、前端构建产物</td></tr>
   </tbody>
@@ -706,16 +715,22 @@ npm test &amp;&amp; npm run build                          # 2 passed；tsc + vi
     <tr><td>角色</td><td><code>PUT /api/users/{id}/roles</code></td><td><code>role:manage</code></td><td>分配角色（覆盖保存；admin 固定 409；与报名冲突 409；角色不存在 422）</td></tr>
     <tr><td>角色</td><td><code>GET /api/permissions</code>、<code>GET /api/roles</code></td><td>登录</td><td>权限列表（含全平台 + 各比赛管理权限）、角色列表</td></tr>
     <tr><td>角色</td><td><code>POST /api/roles</code></td><td><code>role:manage</code></td><td>新建角色（勾选权限）</td></tr>
-    <tr><td>赛事</td><td><code>GET /api/contests</code>、<code>GET /api/contests/{id}</code></td><td>登录</td><td>赛事列表/详情，含 <code>can_manage</code> 标记（前端据此显示「本场管理员/本场名单」）</td></tr>
-    <tr><td>赛事</td><td><code>POST /api/contests/{id}/register</code></td><td>登录</td><td>报名（写入 competition_registrations；本场管理员不能报名 409；重复报名 409）</td></tr>
-    <tr><td>赛事</td><td><code>GET .../participation</code>、<code>GET .../play</code></td><td>登录 / 已报名</td><td>我的报名状态；进入参赛区（未报名 403）</td></tr>
-    <tr><td>赛事</td><td><code>GET .../participants</code></td><td><code>competition:manage:&lt;id&gt;</code> 或 <code>contest:manage</code></td><td>本场名单 <code>{code:0,message,data:[{id,username}]}</code></td></tr>
+    <tr><td>角色</td><td><code>DELETE /api/roles/{id}</code></td><td><code>role:manage</code></td><td>删除角色（同时解除用户分配；内置 admin/player 不可删 409）</td></tr>
+    <tr><td>赛事</td><td><code>GET /api/contests</code>、<code>GET /api/contests/{id}</code></td><td>登录</td><td>赛事列表/详情，含 <code>can_manage</code>、<code>registered</code>、<code>participant_status</code> 标记（前端据此显示「本场管理员/报名参赛/进入参赛区/参赛资格已停用」）</td></tr>
+    <tr><td>赛事</td><td><code>POST /api/contests</code></td><td><code>contest:manage</code></td><td>创建比赛（标题 + 起止时间 Unix 秒）；自动生成 <code>competition:manage:&lt;id&gt;</code> 权限行</td></tr>
+    <tr><td>赛事</td><td><code>DELETE /api/contests/{id}</code></td><td><code>contest:manage</code></td><td>删除比赛（级联清理本场报名/队伍、题目/提交、本场管理权限等）</td></tr>
+    <tr><td>赛事</td><td><code>POST /api/contests/{id}/register</code></td><td>登录</td><td>报名（个人赛自动建 1 人队：teams + team_members；本场管理员不能报名 409；重复报名 409）</td></tr>
+    <tr><td>赛事</td><td><code>GET .../participation</code>、<code>GET .../play</code></td><td>登录 / 已报名</td><td><code>participation</code> 返回 <code>{registered, status}</code>；<code>play</code> 进入参赛区（未报名或已停用 403），返回选手本场参赛信息 <code>{contest_id, contest_title, username, number, team_name, status}</code></td></tr>
+    <tr><td>赛事</td><td><code>GET .../participants</code></td><td><code>competition:manage:&lt;id&gt;</code> 或 <code>contest:manage</code></td><td>本场名单 <code>{code:0,message,data:[{id,number,username,status}]}</code>（<code>number</code> 为本场独立编号，从 1 开始；<code>status</code> 为 active/banned）</td></tr>
+    <tr><td>赛事</td><td><code>POST .../participants</code></td><td><code>competition:manage:&lt;id&gt;</code> 或 <code>contest:manage</code></td><td>按用户名添加选手到本场名单（<code>{username}</code>）；重复 409；本场管理员 409；用户不存在 404</td></tr>
+    <tr><td>赛事</td><td><code>PATCH .../participants/{user_id}/status</code></td><td><code>competition:manage:&lt;id&gt;</code> 或 <code>contest:manage</code></td><td>停用/启用本场选手（<code>{status:"banned"|"active"}</code>）；停用后仍留在名单中但无法进入参赛区</td></tr>
+    <tr><td>赛事</td><td><code>DELETE .../participants/{user_id}</code></td><td><code>competition:manage:&lt;id&gt;</code> 或 <code>contest:manage</code></td><td>将用户移出本场名单（同时清理其本场报名/队伍）；不在名单 404</td></tr>
     <tr><td>其他</td><td><code>GET /api/health</code></td><td>公开</td><td>健康检查 <code>{"status":"ok"}</code></td></tr>
   </tbody>
 </table>
 
 <footer>
-  Cyber Range 答辩讲稿 · 依据第 14 周课件与项目实际代码整理（2026-12-16） · 项目测试：后端 pytest 38 passed，前端 Vitest 2 passed · 本文档与 PDF 仅用于答辩复习
+  Cyber Range 答辩讲稿 · 依据第 14 周课件与项目实际代码整理（2026-12-16） · 项目测试：后端 pytest 51 passed，前端 Vitest 2 passed · 本文档与 PDF 仅用于答辩复习
 </footer>
 
 </body>

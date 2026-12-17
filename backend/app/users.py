@@ -3,6 +3,7 @@
 响应遵循课件的业务码约定：成功 `{code: 0, message, data}`；
 重名 `HTTP 200 + code 1001`；无权限/不存在等用 HTTP 状态码。
 """
+import time
 from typing import Literal
 
 from fastapi import Depends, HTTPException
@@ -10,7 +11,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 
 from app.models import Competition, Permission, Role, RolePermission, User, UserRole
-from app.rbac import COMPETITION_PREFIX, ROLE_MANAGE, USER_MANAGE, require_permission
+from app.rbac import (
+    COMPETITION_PREFIX,
+    ROLE_MANAGE,
+    USER_MANAGE,
+    require_permission,
+    user_registered_competition_ids,
+)
 from app.security import hash_password
 
 
@@ -31,11 +38,11 @@ class RolesInput(BaseModel):
     role_ids: list[int] = Field(default_factory=list, max_length=50)
 
 
-def user_repr(db, user: User) -> dict:  # 组装用户列表项：id/username/status + 角色
+def user_repr(db, user: User) -> dict:  # 组装用户列表项：id/username/status + 全局角色（competition_id=0）
     roles = list(db.scalars(
         select(Role)
         .join(UserRole, UserRole.role_id == Role.id)
-        .where(UserRole.user_id == user.id)
+        .where(UserRole.user_id == user.id, UserRole.competition_id == 0)
         .order_by(Role.id)
     ))
     return {
@@ -45,11 +52,6 @@ def user_repr(db, user: User) -> dict:  # 组装用户列表项：id/username/st
         'roles': [{'id': r.id, 'code': r.code, 'name': r.name} for r in roles],
         'role_ids': [r.id for r in roles],
     }
-
-
-def _registered_contest_ids(db, user_id: int) -> set[int]:  # 用户已报名的比赛编号集合（查角色冲突用）
-    from app.rbac import user_registered_competition_ids
-    return user_registered_competition_ids(db, user_id)
 
 
 def install(app, sessions, current_user):
@@ -74,7 +76,7 @@ def install(app, sessions, current_user):
             db.flush()
             player = db.scalar(select(Role).where(Role.code == 'player'))
             if player:
-                db.add(UserRole(user_id=row.id, role_id=player.id))
+                db.add(UserRole(user_id=row.id, role_id=player.id, competition_id=0))
             db.commit()
             return {'code': 0, 'message': '创建成功', 'data': {'id': row.id, 'username': row.username}}
 
@@ -122,7 +124,7 @@ def install(app, sessions, current_user):
                 raise HTTPException(422, '包含不存在的角色')
 
             # 新角色带来的赛事管理权限若与本人已报名的比赛冲突，返回 409
-            registered = _registered_contest_ids(db, target.id)
+            registered = user_registered_competition_ids(db, target.id)
             if registered and roles:
                 rows = db.execute(
                     select(Role.name, Permission.code)
@@ -142,8 +144,10 @@ def install(app, sessions, current_user):
                             raise HTTPException(
                                 409, f'该用户已报名「{title}」，不能再授予本场管理角色「{role_name}」')
 
-            db.execute(delete(UserRole).where(UserRole.user_id == target.id))
+            db.execute(delete(UserRole).where(UserRole.user_id == target.id, UserRole.competition_id == 0))
+            now = int(time.time())
             for role in roles:
-                db.add(UserRole(user_id=target.id, role_id=role.id))
+                db.add(UserRole(user_id=target.id, role_id=role.id, competition_id=0,
+                                granted_by=user.id, granted_at=now))
             db.commit()
             return {'code': 0, 'message': '保存成功', 'data': None}

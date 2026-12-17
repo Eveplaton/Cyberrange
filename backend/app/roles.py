@@ -3,11 +3,12 @@ import secrets
 
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
-from app.models import Permission, Role, RolePermission
+from app.models import Permission, Role, RolePermission, UserRole
 from app.rbac import (
     ROLE_MANAGE,
+    competition_id_of_permission,
     ensure_competition_permissions,
     ensure_global_permissions,
     require_permission,
@@ -17,6 +18,15 @@ from app.rbac import (
 class RoleInput(BaseModel):
     name: str = Field(min_length=1, max_length=64)
     permission_ids: list[int] = Field(default_factory=list, max_length=200)
+
+
+def _perm_repr(p: Permission) -> dict:  # 组装权限项（competition_id/scope 由 code 前缀推导）
+    cid = competition_id_of_permission(p.code)
+    return {
+        'id': p.id, 'code': p.code, 'name': p.name,
+        'competition_id': cid,
+        'scope': 'competition' if cid is not None else 'global',
+    }
 
 
 def _role_repr(db, role: Role) -> dict:  # 组装角色项：id/code/name + 权限列表
@@ -30,10 +40,7 @@ def _role_repr(db, role: Role) -> dict:  # 组装角色项：id/code/name + 权�
         'id': role.id,
         'code': role.code,
         'name': role.name,
-        'permissions': [
-            {'id': p.id, 'code': p.code, 'name': p.name, 'competition_id': p.competition_id}
-            for p in perms
-        ],
+        'permissions': [_perm_repr(p) for p in perms],
         'permission_ids': [p.id for p in perms],
     }
 
@@ -55,18 +62,10 @@ def install(app, sessions, current_user):
             ensure_global_permissions(db)
             ensure_competition_permissions(db)
             db.commit()
-            rows = list(db.scalars(select(Permission).order_by(Permission.id)).all())
+            data = [_perm_repr(p) for p in db.scalars(select(Permission).order_by(Permission.id)).all()]
             # 全平台权限排前，赛事级权限按比赛编号排后
-            rows.sort(key=lambda p: (p.competition_id is not None, p.competition_id or 0, p.id))
-            return {
-                'code': 0,
-                'message': '获取成功',
-                'data': [{
-                    'id': p.id, 'code': p.code, 'name': p.name,
-                    'competition_id': p.competition_id,
-                    'scope': 'competition' if p.competition_id is not None else 'global',
-                } for p in rows],
-            }
+            data.sort(key=lambda p: (p['competition_id'] is not None, p['competition_id'] or 0, p['id']))
+            return {'code': 0, 'message': '获取成功', 'data': data}
 
     @app.get('/api/roles')
     def list_roles(user=Depends(current_user)):  # GET /api/roles：所有角色及其权限（登录即可查看）
@@ -92,3 +91,18 @@ def install(app, sessions, current_user):
                 db.add(RolePermission(role_id=role.id, permission_id=pid))
             db.commit()
             return {'code': 0, 'message': '创建成功', 'data': _role_repr(db, role)}
+
+    @app.delete('/api/roles/{role_id}')
+    def delete_role(role_id: int, user=Depends(current_user)):  # DELETE /api/roles/{id}：删除角色并解除其对应用户/权限
+        with sessions() as db:
+            require_permission(db, user.id, ROLE_MANAGE)
+            role = db.get(Role, role_id)
+            if not role:
+                raise HTTPException(404, '角色不存在')
+            if role.code in ('admin', 'player'):
+                raise HTTPException(409, '内置角色不能删除')
+            db.execute(delete(UserRole).where(UserRole.role_id == role.id))
+            db.execute(delete(RolePermission).where(RolePermission.role_id == role.id))
+            db.delete(role)
+            db.commit()
+            return {'code': 0, 'message': '角色已删除', 'data': None}

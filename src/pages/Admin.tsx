@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
-  Alert, App as AntdApp, Button, Card, Checkbox, Form, Input, Modal, Space, Table, Tabs,
+  Alert, App as AntdApp, Button, Card, Checkbox, Form, Input, Modal, Popconfirm, Space, Table, Tabs,
   Tag, Typography,
 } from 'antd'
 import type { TableProps } from 'antd'
@@ -122,6 +122,16 @@ export default function Admin() {  // 后台管理页：用户管理与角色管
     }
   }
 
+  async function removeRole(r: RoleItem) {  // 删除角色（已分配该角色的用户会失去它）
+    try {
+      const res = await api(`/roles/${r.id}`, 'DELETE')
+      message.success(res.message || '角色已删除')
+      await loadRoles()
+    } catch (e) {
+      message.error((e as Error).message)
+    }
+  }
+
   const userColumns: TableProps<UserItem>['columns'] = [
     { title: '编号', dataIndex: 'id', key: 'id', width: 70 },
     { title: '用户名', dataIndex: 'username', key: 'username' },
@@ -161,6 +171,23 @@ export default function Admin() {  // 后台管理页：用户管理与角色管
       title: '权限', key: 'permissions',
       render: (_: unknown, r: RoleItem) => r.permissions.map(p => p.name).join('、') || '—',
     },
+    ...(canRoleManage ? [{
+      title: '操作', key: 'actions',
+      render: (_: unknown, r: RoleItem) => (
+        r.code === 'admin' || r.code === 'player'
+          ? <Typography.Text type="secondary">内置角色</Typography.Text>
+          : (
+            <Popconfirm
+              title={`确定删除角色「${r.name}」？`}
+              description="已分配该角色的用户会失去这个角色，且不可恢复。"
+              okText="删除" cancelText="取消" okButtonProps={{ danger: true }}
+              onConfirm={() => removeRole(r)}
+            >
+              <Button size="small" danger>删除</Button>
+            </Popconfirm>
+          )
+      ),
+    }] : []),
   ]
 
   const usersTab = (
@@ -179,7 +206,7 @@ export default function Admin() {  // 后台管理页：用户管理与角色管
                   { pattern: /^[a-zA-Z0-9_-]{3,64}$/, message: '3–64 位字母、数字、_ 或 -' },
                 ]}
               >
-                <Input placeholder="例如：lin" style={{ width: 200 }} />
+                <Input style={{ width: 200 }} />
               </Form.Item>
               <Form.Item
                 name="password" label="初始密码"
@@ -215,12 +242,12 @@ export default function Admin() {  // 后台管理页：用户管理与角色管
         <Card title="新建角色" style={{ marginBottom: 16 }}>
           <Form form={newRoleForm} layout="vertical" onFinish={createRole} initialValues={{ permission_ids: [] }}>
             <Form.Item name="name" label="角色名称" rules={[{ required: true, message: '请输入角色名称' }]}>
-              <Input placeholder="例如：账号管理员 / 新生赛裁判" style={{ maxWidth: 420 }} />
+              <Input  style={{ maxWidth: 420 }} />
             </Form.Item>
-            <Form.Item name="permission_ids" label="勾选权限（全平台权限 + 某场比赛的管理权限）">
+            <Form.Item name="permission_ids" label="勾选权限">
               <Checkbox.Group
                 style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
-                options={permissions.map(p => ({ value: p.id, label: `${p.name}（${p.code}）` }))}
+                options={permissions.map(p => ({ value: p.id, label: p.name }))}
               />
             </Form.Item>
             <Button type="primary" htmlType="submit">创建角色</Button>
@@ -254,7 +281,6 @@ export default function Admin() {  // 后台管理页：用户管理与角色管
           { key: 'roles', label: '角色管理', children: rolesTab },
         ]}
       />
-
       <Modal
         open={!!resetUser}
         title={`重置密码 · ${resetUser?.username ?? ''}`}

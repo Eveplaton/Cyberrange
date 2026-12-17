@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import sessionmaker
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.db import Base, make_engine
+from app.db import Base, make_engine, migrate
 
 
 def create_app(database_url: str, session_key: str) -> FastAPI:  # 应用工厂：建表、注册统一异常处理器与各模块路由
@@ -13,6 +13,7 @@ def create_app(database_url: str, session_key: str) -> FastAPI:  # 应用工厂�
     engine = make_engine(database_url)
     from app import models  # noqa: F401
     Base.metadata.create_all(engine)
+    migrate(engine)
     sessions = sessionmaker(engine, expire_on_commit=False)
 
     app = FastAPI(title='Cyber Range', version='0.1.0')

@@ -10,11 +10,11 @@ _ROLE_ORDER = {'admin': 0, 'player': 1}
 _LOGIN_ERROR = '账号或密码有误，或账号已停用'
 
 
-def role_of(db, user_id: int) -> str:  # 取主角色 code（admin > player）
+def role_of(db, user_id: int) -> str:  # 取全局主角色 code（admin > player；user_roles.competition_id=0）
     codes = list(db.scalars(
         select(Role.code)
         .join(UserRole, UserRole.role_id == Role.id)
-        .where(UserRole.user_id == user_id)
+        .where(UserRole.user_id == user_id, UserRole.competition_id == 0)
     ))
     if not codes:
         return 'player'
@@ -32,7 +32,7 @@ def install(app, sessions, current_user):
             db.flush()
             role = db.scalar(select(Role).where(Role.code == 'player'))
             if role:
-                db.add(UserRole(user_id=user.id, role_id=role.id))
+                db.add(UserRole(user_id=user.id, role_id=role.id, competition_id=0))
             db.commit()
             return {'id': user.id, 'username': user.username, 'role': 'player', 'message': '注册成功，请登录'}
 
@@ -62,5 +62,5 @@ def install(app, sessions, current_user):
 
     @app.post('/api/auth/logout', status_code=204)
     @app.post('/api/logout', status_code=204)
-    def logout(response: Response):  # 退出登录：删除 cyber_token  Cookie
+    def logout(response: Response):  # 退出登录：删除 cyber_token Cookie
         response.delete_cookie('cyber_token')

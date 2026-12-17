@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Link, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import {
   App as AntdApp, Button, ConfigProvider, Dropdown, Layout, Menu, Space, Spin, theme as antdTheme,
 } from 'antd'
 import type { MenuProps } from 'antd'
 import {
-  ControlOutlined, LogoutOutlined, TrophyOutlined, UserOutlined,
+  ControlOutlined, LogoutOutlined, TeamOutlined, TrophyOutlined, UserOutlined,
 } from '@ant-design/icons'
 import { api } from './api'
 import { AuthContext, Me, useAuth } from './auth-context'
 import Auth from './auth'
+import Home from './pages/Home'
 import Admin from './pages/Admin'
 import ContestList from './pages/ContestList'
+import ContestManage from './pages/ContestManage'
 import Contest from './pages/Contest'
+import Play from './pages/Play'
 
 function roleLabel(role?: string) {  // 角色代码 → 中文显示名
   return role === 'admin' ? '管理员' : '选手'
@@ -27,11 +30,17 @@ function Header() {  // 顶部导航：赛事/后台入口、账号下拉退出
   const showAdmin = !!me && (
     me.role === 'admin' || perms.includes('user:manage') || perms.includes('role:manage') || perms.includes('contest:manage')
   )
-  const selectedKey = location.pathname.startsWith('/admin') ? '/admin' : '/'
+  const showContestManage = !!me && (
+    me.role === 'admin' || perms.includes('contest:manage') || perms.some(p => p.startsWith('competition:manage:'))
+  )
+  const selectedKey = location.pathname.startsWith('/admin')
+    ? '/admin'
+    : location.pathname.startsWith('/manage') ? '/manage' : '/'
 
   const menuItems: MenuProps['items'] = me
     ? [
         { key: '/', icon: <TrophyOutlined />, label: '赛事' },
+        ...(showContestManage ? [{ key: '/manage', icon: <TeamOutlined />, label: '赛事管理' }] : []),
         ...(showAdmin ? [{ key: '/admin', icon: <ControlOutlined />, label: '后台' }] : []),
       ]
     : []
@@ -127,9 +136,13 @@ export default function App() {  // 应用根组件：启动拉 /auth/me 判登�
                   <Header />
                   <main style={{ minHeight: '70vh', padding: '32px 0' }}>
                     <Routes>
-                      <Route path="/" element={me ? <ContestList /> : <Auth />} />
-                      <Route path="/contest/:id" element={me ? <Contest /> : <Auth />} />
-                      <Route path="/admin" element={me ? <Admin /> : <Auth />} />
+                      <Route path="/" element={me ? <ContestList /> : <Home />} />
+                      <Route path="/login" element={me ? <Navigate to="/" replace /> : <Auth />} />
+                      <Route path="/manage" element={me ? <ContestManage /> : <Navigate to="/login" replace />} />
+                      <Route path="/contest/:id" element={me ? <Contest /> : <Navigate to="/login" replace />} />
+                      <Route path="/contest/:id/play" element={me ? <Play /> : <Navigate to="/login" replace />} />
+                      <Route path="/admin" element={me ? <Admin /> : <Navigate to="/login" replace />} />
+                      <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                   </main>
                   <div style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 12, padding: '24px 0', borderTop: '1px solid var(--border)' }}>

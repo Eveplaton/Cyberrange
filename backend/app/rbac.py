@@ -2,15 +2,15 @@
 
 权限代码：
 - user:manage      管理用户（列表/搜索/创建/停用启用/重置密码）
-- role:manage      管理角色（新建角色/分配角色）
+- role:manage      管理角色（新建角色/删除角色/分配角色）
 - contest:manage   全平台赛事管理（管理员，拥有全部比赛的管理权限）
-- competition:manage:<比赛id>  某场比赛的管理权限（permissions.competition_id = 该比赛）
+- competition:manage:<比赛id>  某场比赛的管理权限（permissions.code 前缀表示）
 """
 from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.models import (
-    Competition, CompetitionRegistration, Permission, RolePermission, UserRole,
+    Competition, Permission, RolePermission, Team, TeamMember, UserRole,
 )
 
 USER_MANAGE = 'user:manage'
@@ -25,12 +25,21 @@ GLOBAL_PERMISSIONS = [
 ]
 
 
+def competition_id_of_permission(code: str) -> int | None:  # 赛事级权限码 → 比赛编号；全平台权限返回 None
+    if not code.startswith(COMPETITION_PREFIX):
+        return None
+    try:
+        return int(code[len(COMPETITION_PREFIX):])
+    except ValueError:
+        return None
+
+
 def ensure_global_permissions(db) -> dict[str, Permission]:  # 确保三张全平台权限存在，返回 code→权限行
     perms: dict[str, Permission] = {}
     for code, name in GLOBAL_PERMISSIONS:
         p = db.scalar(select(Permission).where(Permission.code == code))
         if not p:
-            p = Permission(code=code, name=name, competition_id=None)
+            p = Permission(code=code, name=name)
             db.add(p)
             db.flush()
         perms[code] = p
@@ -39,11 +48,14 @@ def ensure_global_permissions(db) -> dict[str, Permission]:  # 确保三张全�
 
 def ensure_competition_permission(db, contest: Competition) -> Permission:  # 确保某场比赛的管理权限行 competition:manage:<id> 存在
     code = f'{COMPETITION_PREFIX}{contest.id}'
+    name = f'管理赛事 · {contest.title}'
     p = db.scalar(select(Permission).where(Permission.code == code))
     if not p:
-        p = Permission(code=code, name=f'管理赛事 · {contest.title}', competition_id=contest.id)
+        p = Permission(code=code, name=name)
         db.add(p)
         db.flush()
+    elif p.name != name:
+        p.name = name
     return p
 
 
@@ -51,12 +63,12 @@ def ensure_competition_permissions(db) -> list[Permission]:  # 为所有比赛�
     return [ensure_competition_permission(db, c) for c in db.scalars(select(Competition).order_by(Competition.id))]
 
 
-def user_permission_codes(db, user_id: int) -> set[str]:  # 三表关联查该用户的全部权限 code
+def user_permission_codes(db, user_id: int) -> set[str]:  # 三表关联查该用户的全部权限 code（只看全局角色分配 competition_id=0）
     rows = db.scalars(
         select(Permission.code)
         .join(RolePermission, RolePermission.permission_id == Permission.id)
         .join(UserRole, UserRole.role_id == RolePermission.role_id)
-        .where(UserRole.user_id == user_id)
+        .where(UserRole.user_id == user_id, UserRole.competition_id == 0)
     ).all()
     return set(rows)
 
@@ -86,8 +98,10 @@ def require_competition_permission(db, competition_id: int, user_id: int) -> Non
         raise HTTPException(403, '当前账号没有本场赛事的管理权限')
 
 
-def user_registered_competition_ids(db, user_id: int) -> set[int]:  # 用户已报名的比赛编号集合
+def user_registered_competition_ids(db, user_id: int) -> set[int]:  # 用户已报名的比赛编号集合（个人赛 = 1 人队）
     rows = db.scalars(
-        select(CompetitionRegistration.competition_id).where(CompetitionRegistration.user_id == user_id)
+        select(Team.competition_id)
+        .join(TeamMember, TeamMember.team_id == Team.id)
+        .where(TeamMember.user_id == user_id)
     ).all()
     return set(rows)

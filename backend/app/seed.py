@@ -58,7 +58,7 @@ def seed(sessions=None) -> None:  # 幂等初始化：角色、权限、admin、
             admin = User(username=admin_user, password_hash=hash_password(admin_pass))
             db.add(admin)
             db.flush()
-            db.add(UserRole(user_id=admin.id, role_id=roles['admin'].id))
+            db.add(UserRole(user_id=admin.id, role_id=roles['admin'].id, competition_id=0))
 
         # 课件演示用赛事：新生赛（裁判管理本场名单）与校赛（选手报名进入参赛区）
         _ensure_contest(db, '新生赛', 24 * 3600, 3 * 24 * 3600)

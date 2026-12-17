@@ -55,7 +55,7 @@ def admin_client(app):
             role = Role(code='admin', name='管理员')
             db.add(role)
             db.flush()
-        db.add(UserRole(user_id=user.id, role_id=role.id))
+        db.add(UserRole(user_id=user.id, role_id=role.id, competition_id=0))
         perms = ensure_global_permissions(db)
         for code in (USER_MANAGE, ROLE_MANAGE, CONTEST_MANAGE):
             if not db.get(RolePermission, (role.id, perms[code].id)):
